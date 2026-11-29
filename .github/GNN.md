@@ -12,8 +12,8 @@ The canonical pin file is [`.github/gnn-pin.json`](gnn-pin.json) with schema
 | Field | Value |
 | --- | --- |
 | `repository` | `ActiveInferenceInstitute/Generalized_Notation_Notation` |
-| `tag` | `v5.2.1` |
-| `revision` | `c0becd6aa1bf55e5b865c2fb96ae121232f2c6ca` |
+| `tag` | `v5.3.0` |
+| `revision` | `8db7dab691a9707854f7aa9622b3e2c269383332` |
 | `recorded` | `2026-11-29` |
 
 The script refuses a pin whose schema is not `gnn-importer-pin/v1`, whose

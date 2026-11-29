@@ -132,7 +132,7 @@ jobs:
           NOORG_LLM_PROVIDER: openai
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
 
-  # GNN pin: .github/gnn-pin.json (gnn-importer-pin/v1, v5.2.1, c0becd6aa1bf55e5b865c2fb96ae121232f2c6ca)
+  # GNN pin: .github/gnn-pin.json (gnn-importer-pin/v1, v5.3.0, 8db7dab691a9707854f7aa9622b3e2c269383332)
   gnn-conformance:
     name: gnn conformance (pinned)
     runs-on: ubuntu-latest
