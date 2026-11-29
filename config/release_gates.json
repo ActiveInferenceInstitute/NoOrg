@@ -1,0 +1,166 @@
+{
+  "schema_version": 1,
+  "source": "scripts/gate.ts",
+  "gates": [
+    {
+      "id": "types",
+      "label": "TypeScript type check of source, tests, and scripts",
+      "kind": "command",
+      "command": [
+        "bash",
+        "run.sh",
+        "types"
+      ]
+    },
+    {
+      "id": "lint",
+      "label": "ESLint over source, tests, and scripts",
+      "kind": "command",
+      "command": [
+        "bash",
+        "run.sh",
+        "lint"
+      ]
+    },
+    {
+      "id": "format",
+      "label": "Prettier format check",
+      "kind": "command",
+      "command": [
+        "bash",
+        "run.sh",
+        "format"
+      ]
+    },
+    {
+      "id": "test:fast",
+      "label": "Unit suite only (tests/unit), the fastest test selection",
+      "kind": "command",
+      "command": [
+        "bash",
+        "run.sh",
+        "test:fast"
+      ]
+    },
+    {
+      "id": "test:offline",
+      "label": "Unit and integration suites without coverage instrumentation",
+      "kind": "command",
+      "command": [
+        "bash",
+        "run.sh",
+        "test:offline"
+      ]
+    },
+    {
+      "id": "test:full",
+      "label": "Complete offline suite with the enforced coverage thresholds",
+      "kind": "command",
+      "command": [
+        "bash",
+        "run.sh",
+        "test:full"
+      ]
+    },
+    {
+      "id": "docs",
+      "label": "Relative Markdown links and anchors across the repository",
+      "kind": "command",
+      "command": [
+        "bash",
+        "run.sh",
+        "docs"
+      ]
+    },
+    {
+      "id": "policy",
+      "label": "Tracked-file, corpus, OpenAPI, contract, and decision-record gates",
+      "kind": "command",
+      "command": [
+        "bash",
+        "run.sh",
+        "policy"
+      ]
+    },
+    {
+      "id": "build",
+      "label": "Compile dist/ with tsc",
+      "kind": "command",
+      "command": [
+        "bash",
+        "run.sh",
+        "build"
+      ]
+    },
+    {
+      "id": "gnn",
+      "label": "Pinned GNN conformance check from .github/gnn-pin.json",
+      "kind": "command",
+      "command": [
+        "bash",
+        "run.sh",
+        "gnn"
+      ]
+    },
+    {
+      "id": "manuscript",
+      "label": "Evidence, figures, hydration, validation, and rendered manuscript check",
+      "kind": "command",
+      "command": [
+        "bash",
+        "run.sh",
+        "manuscript"
+      ]
+    },
+    {
+      "id": "security",
+      "label": "High-severity dependency audit",
+      "kind": "command",
+      "command": [
+        "bash",
+        "run.sh",
+        "security"
+      ]
+    },
+    {
+      "id": "container",
+      "label": "Container image build and readiness probe",
+      "kind": "command",
+      "command": [
+        "bash",
+        "run.sh",
+        "container"
+      ]
+    },
+    {
+      "id": "live",
+      "label": "Live OpenAI provider suite; requires the openai profile and an API key",
+      "kind": "command",
+      "command": [
+        "bash",
+        "run.sh",
+        "live"
+      ]
+    },
+    {
+      "id": "fast",
+      "label": "Default fast loop: types, lint, format, unit tests, docs",
+      "kind": "command",
+      "command": [
+        "bash",
+        "run.sh",
+        "fast"
+      ]
+    },
+    {
+      "id": "all",
+      "label": "Ordinary gate: every offline arm except live, container, and manuscript",
+      "kind": "command",
+      "command": [
+        "bash",
+        "run.sh",
+        "all"
+      ]
+    }
+  ]
+}

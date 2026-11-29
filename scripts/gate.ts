@@ -5,6 +5,7 @@ import { dirname, resolve } from 'node:path';
 const root = resolve(process.cwd());
 const reportPath = resolve(root, 'docs/_generated/gate-timings.md');
 const baselinePath = resolve(root, 'docs/_generated/gate-baseline.json');
+const manifestPath = resolve(root, 'config/release_gates.json');
 
 type Command =
   | { readonly kind: 'script'; readonly name: string }
@@ -69,6 +70,7 @@ const arms: Record<string, Arm> = {
       script('api:openapi:check'),
       script('validate:contracts'),
       script('validate:decisions'),
+      script('gate:manifest:check'),
     ],
     measured: true,
   },
@@ -176,6 +178,28 @@ function listArms(): void {
   console.info('| Arm | Purpose | Commands |');
   console.info('| --- | --- | --- |');
   for (const row of rows) console.info(row);
+}
+
+function releaseManifest(write: boolean): number {
+  const manifest = {
+    schema_version: 1,
+    source: 'scripts/gate.ts',
+    gates: Object.entries(arms).map(([id, arm]) => ({
+      id,
+      label: arm.description,
+      kind: 'command',
+      command: ['bash', 'run.sh', id],
+    })),
+  };
+  const expected = `${JSON.stringify(manifest, null, 2)}\n`;
+  if (write) {
+    mkdirSync(dirname(manifestPath), { recursive: true });
+    writeFileSync(manifestPath, expected, 'utf8');
+  } else if (!existsSync(manifestPath) || readFileSync(manifestPath, 'utf8') !== expected) {
+    console.error('config/release_gates.json is stale. Run npm run gate:manifest:write.');
+    return 1;
+  }
+  return 0;
 }
 
 interface Baseline {
@@ -309,6 +333,8 @@ function report(): number {
 
 function main(): number {
   const requested = process.argv.slice(2);
+  if (requested[0] === '--write-release-manifest') return releaseManifest(true);
+  if (requested[0] === '--check-release-manifest') return releaseManifest(false);
   if (requested[0] === '--list') {
     listArms();
     return 0;

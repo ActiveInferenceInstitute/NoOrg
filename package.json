@@ -42,6 +42,8 @@
     "clean": "tsx scripts/clean-generated.ts",
     "audit": "npm audit --audit-level=high",
     "gate": "bash run.sh",
+    "gate:manifest:check": "tsx scripts/gate.ts --check-release-manifest",
+    "gate:manifest:write": "tsx scripts/gate.ts --write-release-manifest",
     "example": "tsx examples/basic-workflow.ts"
   },
   "dependencies": {

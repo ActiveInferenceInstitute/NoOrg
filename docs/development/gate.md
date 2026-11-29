@@ -6,6 +6,11 @@ repository script, so a local run and a CI job execute the same command.
 `./run.sh --list` prints the authoritative arm table, including the commands
 each arm runs.
 
+[`config/release_gates.json`](../../config/release_gates.json) lets fleet tools
+inspect arm names and invocation commands without running NoOrg. Generate it
+from `scripts/gate.ts` with `npm run gate:manifest:write` after changing an arm.
+The `policy` arm checks that the committed manifest matches the arm table.
+
 ```bash
 ./run.sh                  # default fast arm
 ./run.sh lint types       # any subset, in order
@@ -27,7 +32,7 @@ otherwise.
 | `test:offline` | Both offline suites without coverage instrumentation; preserves Node 22 compatibility coverage in CI. |
 | `test:full` | Unit and integration suites with the enforced coverage thresholds (90% lines, 80% branches). |
 | `docs` | Relative Markdown links and anchors across every Markdown file. |
-| `policy` | Tracked-file policy, unit corpus, corpus manifest, OpenAPI contract, contract alignment, and decision records. |
+| `policy` | Tracked-file policy, unit corpus, corpus manifest, OpenAPI contract, contract alignment, decision records, and release gate manifest. |
 | `build` | `tsc` build into `dist/`. |
 | `gnn` | Pinned GNN conformance (see below). |
 | `manuscript` | Evidence, figures, hydration, validation, and the rendered manuscript check. |
