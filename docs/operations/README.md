@@ -3,11 +3,18 @@
 ## Local execution
 
 ```bash
+npm ci
 cp .env.example .env
 npm run validate
 npm run units:manifest:diff
 npm run api:openapi:check
-npm start
+node --env-file=.env dist/index.js
+```
+
+Run the client checks in a second terminal. Set `NOORG_HTTP_AUTH_TOKEN` in that
+shell to the value configured for the server before sending authenticated requests.
+
+```bash
 curl http://localhost:3000/health
 curl http://localhost:3000/ready
 curl http://localhost:3000/metrics
@@ -16,7 +23,7 @@ curl http://localhost:3000/metrics
 curl -H "Authorization: Bearer $NOORG_HTTP_AUTH_TOKEN" http://localhost:3000/v1/tasks
 
 # Idempotent task submission with a deadline:
-curl -X POST -H "Authorization: Bearer $NOORG...OKEN" \
+curl -X POST -H "Authorization: Bearer $NOORG_HTTP_AUTH_TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{"name":"Analyze","description":"Analyze input","input":"text","idempotencyKey":"analyze-1","deadlineAt":"2030-01-01T00:00:00.000Z"}' \
   http://localhost:3000/v1/tasks
