@@ -85,7 +85,7 @@ The passes use a shared host and are not a controlled speedup benchmark.
 `./run.sh gnn` runs [`scripts/gnn-conformance.py`](../../scripts/gnn-conformance.py),
 which reads the pin in [`.github/gnn-pin.json`](../../.github/gnn-pin.json)
 (schema `gnn-importer-pin/v1`, `ActiveInferenceInstitute/Generalized_Notation_Notation`
-at tag `v5.3.0`, revision `8db7dab691a9707854f7aa9622b3e2c269383332`), installs
+at tag `v5.4.0`, revision `e2bba8ae2bb5c656558a59cfa5927229f3f4e436`), installs
 that revision, and verifies the parser version. It parses, syntax-checks, and
 type-checks every `*.gnn.md` sketch in the repository; when the repository has
 none, it checks the pinned upstream exemplar instead and reports
