@@ -25,18 +25,19 @@ Supporting sources: [`preamble.md`](preamble.md) (rendering preamble), [`config.
 - `config.yaml`, `preamble.md`, and `references.bib` define rendering metadata.
 - `figures/*.mmd` are figure sources.
 - `scripts/manuscript.ts` collects runtime evidence, renders figures, hydrates tokens, validates the source, renders HTML/PDF, and writes checksums.
-- `output/` is generated, ignored, and suitable for CI artifact upload.
+- Generated files are written to `docs/manuscript/output/` and ignored by Git.
 
 ## Variables
 
 Prose never carries a hand-maintained measurement. `scripts/manuscript.ts evidence`
-writes `output/evidence/runtime.json`, `hydrate` substitutes the declared tokens
-into `output/manuscript/`, and `validate` rejects an unresolved or unknown token.
+writes `docs/manuscript/output/evidence/runtime.json`. The `hydrate` command
+substitutes the declared tokens and writes the expanded sources to
+`docs/manuscript/output/manuscript/`. The `validate` command rejects unresolved
+or unknown tokens.
 The declared tokens are `RELEASE_DATE`, `EVIDENCE_TEST_COUNT`,
 `EVIDENCE_UNIT_FILES`, `EVIDENCE_LINK_COUNT`, `EVIDENCE_COMPLETED_STATUS`,
 `EVIDENCE_TOTAL_TOKENS`, `EVIDENCE_COST_USD`, `EVIDENCE_STATE_REVISION`, and
-`EVIDENCE_EVENT_DELIVERIES`. The declared variable input is the generated
-`output/evidence/runtime.json`; the generator maps its fields to these tokens,
+`EVIDENCE_EVENT_DELIVERIES`. The generator maps evidence fields to these tokens
 and the validator checks the same token list. `config.yaml` consumes
 `RELEASE_DATE` as its `date`.
 
@@ -54,6 +55,8 @@ the installed Node dependencies.
 
 ## Commands
 
+Run these commands from the repository root.
+
 ```bash
 ./run.sh manuscript       # the whole check, the same arm CI runs
 npm run manuscript:evidence
@@ -63,5 +66,8 @@ npm run manuscript:validate
 npm run manuscript:render
 npm run manuscript:check
 ```
+
+The rendered files are `docs/manuscript/output/noorg-manuscript.html` and
+`docs/manuscript/output/noorg-manuscript.pdf`.
 
 The local provider is selected explicitly for ordinary validation. A live provider run requires `NOORG_LLM_PROVIDER=openai` and `OPENAI_API_KEY`.
