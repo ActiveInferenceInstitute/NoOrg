@@ -16,6 +16,6 @@ keywords:
   - task orchestration
   - TypeScript
   - active inference
-license: CC-BY-NC-SA-4.0
+license: MIT
 version: 2.0.0
 repository-code: "https://github.com/ActiveInferenceInstitute/NoOrg"
