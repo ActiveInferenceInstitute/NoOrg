@@ -47,10 +47,25 @@ Two composite arms compose the above without restating a command:
 - `all`: `types`, `lint`, `format`, `test:full`, `docs`, `policy`, `build`.
   This is what `npm run validate` runs.
 
-`live`, `container`, and `manuscript` are never part of `fast` or `all`. The
-live suite needs a network and credentials, the container arm needs a Docker
-daemon, and the manuscript arm needs Pandoc, Pandoc-crossref, XeLaTeX,
-`pdftotext`, and a headless browser.
+`live`, `container`, `manuscript`, `security` and `gnn` are never part of `fast`
+or `all`. The live suite needs a network and credentials, the container arm
+needs a Docker daemon, the manuscript arm needs Pandoc, Pandoc-crossref,
+XeLaTeX, `pdftotext`, and a headless browser, and the security and gnn arms
+need the npm registry and GitHub respectively.
+
+## Local evidence while hosted CI is unavailable
+
+Hosted GitHub Actions is currently unavailable for the ActiveInferenceInstitute
+organization, so the CI jobs below do not run on push or pull request. Until it
+returns, the evidence for a change is a local run of
+
+```bash
+./run.sh all security gnn
+```
+
+plus `./run.sh manuscript` and `./run.sh container` when a change touches the
+manuscript or the container and the host has their toolchains. Record which
+arms ran in the pull request description.
 
 ## CI parity
 
