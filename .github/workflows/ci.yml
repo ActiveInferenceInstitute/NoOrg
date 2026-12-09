@@ -1,3 +1,7 @@
+# Hosted GitHub Actions is currently unavailable for the ActiveInferenceInstitute
+# organization, so these jobs do not run. The evidence for a change is a local
+# `./run.sh all security gnn` (see docs/development/gate.md, "Local evidence while
+# hosted CI is unavailable"). Keep the jobs: they run the same ./run.sh arms.
 name: NoOrg validation
 
 on:
