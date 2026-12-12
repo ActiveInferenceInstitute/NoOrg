@@ -18,8 +18,16 @@ The `policy` arm checks that the committed manifest matches the arm table.
 ./run.sh --list
 ```
 
-The script requires the installed dependencies (`npm ci`); it refuses to start
-otherwise.
+Install the locked dependencies with `npm run install:locked` on Node 22 or
+24. The command checks which locked packages declare lifecycle hooks and
+requires review when a hook's package or version changes. It runs `npm ci`
+with dependency scripts disabled. The committed lock supplies Parcel Watcher
+and esbuild's platform prebuilds. Add `-- --offline` after the command for a
+warm npm cache.
+
+Normal setup leaves browser acquisition disabled by
+[`.puppeteerrc.cjs`](../../.puppeteerrc.cjs). The manuscript workflow installs
+the pinned Chrome headless shell explicitly before rendering.
 
 ## Arms
 
