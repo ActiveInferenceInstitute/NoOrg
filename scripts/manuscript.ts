@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { z } from 'zod';
+import { checkFigureLinks, checkRenderedReferences } from './manuscript-checks';
 import { AnalysisAgent } from '../src/agents/builtins';
 import { AgentRegistry } from '../src/agents/registry';
 import { Coordinator } from '../src/coordination/coordinator';
@@ -313,8 +314,8 @@ function render(): void {
   const metadata = resolve(hydratedRoot, 'config.yaml');
   const html = resolve(outputRoot, 'noorg-manuscript.html');
   const pdf = resolve(outputRoot, 'noorg-manuscript.pdf');
+  const from = '--from=markdown+yaml_metadata_block+tex_math_dollars';
   const common = [
-    '--from=markdown+yaml_metadata_block+tex_math_dollars',
     `--metadata-file=${metadata}`,
     '--filter=pandoc-crossref',
     '--citeproc',
@@ -322,13 +323,18 @@ function render(): void {
     '--resource-path',
     `${hydratedRoot}:${figureRoot}`,
   ];
-  execFileSync('pandoc', [...common, '--mathjax', ...inputFiles, '-o', html], {
-    cwd: root,
-    stdio: 'pipe',
-  });
+  // Hydrated chapters are one directory below the HTML. Let Pandoc rebase
+  // their links against the output directory without changing PDF inputs.
+  const htmlInputs = inputFiles.map(file => relative(outputRoot, file));
+  execFileSync(
+    'pandoc',
+    [`${from}+rebase_relative_paths`, ...common, '--mathjax', ...htmlInputs, '-o', html],
+    { cwd: outputRoot, stdio: 'pipe' }
+  );
   execFileSync(
     'pandoc',
     [
+      from,
       ...common,
       '--pdf-engine=xelatex',
       `--include-in-header=${resolve(manuscriptRoot, 'preamble.md')}`,
@@ -397,17 +403,23 @@ async function runCheck(): Promise<void> {
 }
 
 function inspectRendered(): void {
-  const html = readFileSync(resolve(outputRoot, 'noorg-manuscript.html'), 'utf8');
-  if (/\{\{|\[\?/.test(html))
-    throw new Error('Rendered HTML contains unresolved tokens or references');
+  const htmlFile = resolve(outputRoot, 'noorg-manuscript.html');
+  const html = readFileSync(htmlFile, 'utf8');
+  checkRenderedReferences(html, 'HTML');
+  const linkedFigures = chapters.flatMap(chapter => {
+    const source = readFileSync(resolve(manuscriptRoot, chapter), 'utf8');
+    return [...source.matchAll(/!\[[^\]]*\]\(output\/figures\/([^)]+\.png)\)/g)].map(
+      match => match[1]!
+    );
+  });
+  checkFigureLinks(htmlFile, html, linkedFigures);
   if (existsSync(resolve(outputRoot, 'noorg-manuscript.pdf'))) {
     const pdfText = execFileSync('pdftotext', [resolve(outputRoot, 'noorg-manuscript.pdf'), '-'], {
       cwd: root,
       encoding: 'utf8',
       stdio: 'pipe',
     });
-    if (/\{\{|\[\?/.test(pdfText))
-      throw new Error('Rendered PDF contains unresolved tokens or references');
+    checkRenderedReferences(pdfText, 'PDF');
   }
 }
 
