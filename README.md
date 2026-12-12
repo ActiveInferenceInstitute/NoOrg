@@ -27,7 +27,7 @@ NoOrg is an active research runtime at working-copy maturity. The default develo
 ## Quick start
 
 ```bash
-npm install
+npm run install:locked
 cp .env.example .env
 npm run validate
 node --env-file=.env --import tsx src/index.ts

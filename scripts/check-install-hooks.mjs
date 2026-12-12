@@ -13,8 +13,13 @@ const reviewed = {
 
 const lock = JSON.parse(readFileSync(new URL('../package-lock.json', import.meta.url), 'utf8'));
 const unexpected = Object.entries(lock.packages)
-  .filter(([path, entry]) => path && entry.hasInstallScript && reviewed[path] !== entry.version)
-  .map(([path, entry]) => `${path}@${entry.version}`);
+  .filter(
+    ([path, entry]) =>
+      path &&
+      entry.hasInstallScript &&
+      (!Object.hasOwn(reviewed, path) || reviewed[path] !== entry.version)
+  )
+  .map(([path, entry]) => `${path}@${entry.version ?? 'missing version'}`);
 
 if (unexpected.length) {
   error('Review these dependency install hooks before updating the lock:');
