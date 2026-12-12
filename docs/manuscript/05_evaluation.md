@@ -13,6 +13,6 @@ The release evidence reports {{EVIDENCE_TEST_COUNT}} passing Jest tests, {{EVIDE
 | Relative links            | Corpus validator             | `{{EVIDENCE_LINK_COUNT}}` resolved links                               |
 | Event delivery            | Event bus counter            | `{{EVIDENCE_EVENT_DELIVERIES}}` delivery                               |
 
-Table [@tbl:evaluation-properties] is deliberately small. It records the contract surfaces that can be established without a network service. Provider quality, response latency distributions, multi-process throughput, and general intelligence are outside the evidence boundary.
-
 Table: Release evidence fields collected from executable checks. {#tbl:evaluation-properties}
+
+The evaluation in [@tbl:evaluation-properties] is deliberately small. It records the contract surfaces that can be established without a network service. Provider quality, response latency distributions, multi-process throughput, and general intelligence are outside the evidence boundary.
