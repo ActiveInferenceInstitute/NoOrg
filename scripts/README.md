@@ -6,6 +6,7 @@ Deterministic validation and generation scripts, run through the `./run.sh` arms
 
 | Script | Purpose |
 | --- | --- |
+| `check-install-hooks.mjs` | Checks the dependency hook inventory in the lock before `npm run install:locked` installs packages. |
 | `gate.ts` | Declares every gate arm and runs it; backs `./run.sh` and `./run.sh report`. |
 | `validate-repository.ts` | Tracked-file policy, unfinished-marker scan, prohibited vocabulary, and source-tree write checks. |
 | `validate-docs.ts` | Relative Markdown link and anchor checks. |

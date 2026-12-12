@@ -18,8 +18,35 @@ The `policy` arm checks that the committed manifest matches the arm table.
 ./run.sh --list
 ```
 
-The script requires the installed dependencies (`npm ci`); it refuses to start
-otherwise.
+Install the locked dependencies with `npm run install:locked` on Node 22 or
+24. The command checks which locked packages declare lifecycle hooks and
+requires review when a hook's package or version changes. It runs `npm ci`
+with dependency scripts disabled. The committed lock supplies Parcel Watcher
+and esbuild's platform prebuilds. Add `-- --offline` after the command for a
+warm npm cache.
+
+Use the wrapper for all installs. A direct `npm ci` in the project also skips
+dependency scripts through [`.npmrc`](../../.npmrc), but omits the inventory
+check.
+
+Normal setup leaves browser acquisition disabled by
+[`.puppeteerrc.cjs`](../../.puppeteerrc.cjs). The manuscript workflow installs
+the pinned Chrome headless shell explicitly before rendering.
+
+### Dependency hooks
+
+Review a new hook against its locked package bytes before changing
+[`check-install-hooks.mjs`](../../scripts/check-install-hooks.mjs). The checker
+matches the lock path and exact version for every flagged dependency, including
+optional packages for other platforms. An unrecognized path, version change or
+missing version stops the install. No dependency hook receives permission to run.
+
+| Locked package | Behavior and reason for the policy |
+| --- | --- |
+| `@parcel/watcher@2.6.0` | The hook can run a local native build when explicitly configured. Use the optional platform binary. |
+| `esbuild@0.28.1` | The hook can fetch a binary if the optional package is absent. Keep optional packages enabled so the CLI can load the locked binary. |
+| `fsevents@2.3.3` | The lock flags this macOS-only package. Its archive already ships the native module and declares no install command. |
+| `puppeteer@25.16.0` | Installation can download a browser into the user cache. The manuscript job runs `npx puppeteer browsers install chrome-headless-shell` separately. |
 
 ## Arms
 

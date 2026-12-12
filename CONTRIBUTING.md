@@ -4,7 +4,7 @@ NoOrg is a small, typed TypeScript runtime with a strict local validation gate. 
 
 ## Workflow
 
-1. Install dependencies with `npm install`.
+1. Install dependencies with `npm run install:locked`.
 2. Make source changes under `src/` and add or update TypeScript tests under `tests/`.
 3. Document public behavior and configuration changes: update `README.md`, the relevant page under `docs/`, and the changelog (`CHANGELOG.md`). New future work goes into the active roadmap at the repository root as an open item; completed items are removed from it rather than left marked complete.
 4. Run `./run.sh all` (and, while hosted GitHub Actions is unavailable for the organization, `./run.sh all security gnn` as the local evidence) and keep the gate green (type check, lint, formatting, tests, coverage, repository/documentation/units/contract/decision validators, OpenAPI check, and build). `./run.sh` alone runs the fast arm; see the [validation gate](docs/development/gate.md).

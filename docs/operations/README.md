@@ -3,7 +3,7 @@
 ## Local execution
 
 ```bash
-npm ci
+npm run install:locked
 cp .env.example .env
 npm run validate
 npm run units:manifest:diff
