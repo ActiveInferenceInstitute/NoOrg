@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc" width="1200" height="718" viewBox="0 0 1200 718">
+<title id="title">Task transitions</title>
+<desc id="desc">A queued task can start or be cancelled. A running task can complete, retry, fail or be cancelled.</desc>
+<defs>
+<marker id="tip161616" viewBox="0 0 14 14" refX="12" refY="7" markerWidth="18" markerHeight="18" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1L13 7L1 13Z" fill="#161616"/></marker>
+<marker id="tipad2122" viewBox="0 0 14 14" refX="12" refY="7" markerWidth="18" markerHeight="18" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1L13 7L1 13Z" fill="#ad2122"/></marker>
+</defs>
+<rect x="0" y="0" width="1200" height="718" fill="#ffffff" stroke="none" stroke-width="2"/>
+<path d="M10 10H1190" stroke="#161616" stroke-width="5" fill="none"/>
+<text x="14" y="60" text-anchor="start" font-family="Arial" font-weight="700" letter-spacing="2" font-size="25" fill="#161616">TASK LIFECYCLE</text>
+<text x="1184" y="60" text-anchor="end" font-family="Arial" font-weight="700" letter-spacing="2" font-size="24" fill="#ad2122">FIVE STATES</text>
+<path d="M207 271H497" stroke="#161616" stroke-width="4" fill="none" marker-end="url(#tip161616)"/>
+<text x="351" y="245" text-anchor="middle" font-family="Arial" font-weight="400" letter-spacing="0" font-size="29" fill="#161616">Claim and start</text>
+<path d="M643 271H988" stroke="#161616" stroke-width="4" fill="none" marker-end="url(#tip161616)"/>
+<text x="815" y="245" text-anchor="middle" font-family="Arial" font-weight="400" letter-spacing="0" font-size="29" fill="#161616">Valid result</text>
+<path d="M516 219C430 98 268 98 185 219" stroke="#ad2122" stroke-width="4" fill="none" marker-end="url(#tipad2122)"/>
+<text x="355" y="104" text-anchor="middle" font-family="Arial" font-weight="700" letter-spacing="0" font-size="29" fill="#ad2122">Retry permitted</text>
+<path d="M134 342V474" stroke="#161616" stroke-width="4" fill="none" marker-end="url(#tip161616)"/>
+<text x="157" y="415" text-anchor="start" font-family="Arial" font-weight="400" letter-spacing="0" font-size="28" fill="#161616">Cancel</text>
+<path d="M520 318Q387 459 210 521" stroke="#161616" stroke-width="4" fill="none" marker-end="url(#tip161616)"/>
+<text x="421" y="474" text-anchor="middle" font-family="Arial" font-weight="400" letter-spacing="0" font-size="28" fill="#161616">Cancel</text>
+<path d="M626 318Q748 492 991 533" stroke="#ad2122" stroke-width="4" fill="none" marker-end="url(#tipad2122)"/>
+<text x="882" y="411" text-anchor="middle" font-family="Arial" font-weight="700" letter-spacing="0" font-size="29" fill="#ad2122">Terminal failure</text>
+<circle cx="134" cy="271" r="61" stroke="#161616" stroke-width="4" fill="#ffffff"/>
+<circle cx="134" cy="271" r="51" stroke="none" stroke-width="2" fill="#161616"/>
+<text x="134" y="285" text-anchor="middle" font-family="Arial" font-weight="700" letter-spacing="0" font-size="44" fill="#ffffff">Q</text>
+<text x="134" y="172" text-anchor="middle" font-family="Arial" font-weight="700" letter-spacing="0" font-size="32" fill="#161616">Queued</text>
+<circle cx="570" cy="271" r="61" stroke="#ad2122" stroke-width="4" fill="#ffffff"/>
+<circle cx="570" cy="271" r="51" stroke="none" stroke-width="2" fill="#ad2122"/>
+<text x="570" y="285" text-anchor="middle" font-family="Arial" font-weight="700" letter-spacing="0" font-size="44" fill="#ffffff">R</text>
+<text x="570" y="172" text-anchor="middle" font-family="Arial" font-weight="700" letter-spacing="0" font-size="32" fill="#161616">Running</text>
+<circle cx="1060" cy="271" r="61" stroke="#161616" stroke-width="4" fill="#ffffff"/>
+<circle cx="1060" cy="271" r="51" stroke="none" stroke-width="2" fill="#161616"/>
+<text x="1060" y="285" text-anchor="middle" font-family="Arial" font-weight="700" letter-spacing="0" font-size="44" fill="#ffffff">C</text>
+<text x="1060" y="172" text-anchor="middle" font-family="Arial" font-weight="700" letter-spacing="0" font-size="32" fill="#161616">Completed</text>
+<circle cx="134" cy="541" r="61" stroke="#161616" stroke-width="4" fill="#ffffff"/>
+<circle cx="134" cy="541" r="51" stroke="none" stroke-width="2" fill="#161616"/>
+<text x="134" y="555" text-anchor="middle" font-family="Arial" font-weight="700" letter-spacing="0" font-size="44" fill="#ffffff">X</text>
+<text x="231" y="579" text-anchor="start" font-family="Arial" font-weight="700" letter-spacing="0" font-size="32" fill="#161616">Cancelled</text>
+<circle cx="1060" cy="541" r="61" stroke="#161616" stroke-width="4" fill="#ffffff"/>
+<circle cx="1060" cy="541" r="51" stroke="none" stroke-width="2" fill="#161616"/>
+<text x="1060" y="555" text-anchor="middle" font-family="Arial" font-weight="700" letter-spacing="0" font-size="44" fill="#ffffff">F</text>
+<text x="960" y="579" text-anchor="end" font-family="Arial" font-weight="700" letter-spacing="0" font-size="32" fill="#161616">Failed</text>
+<path d="M10 618H1190" stroke="#d2d2d2" stroke-width="2" fill="none"/>
+<circle cx="32" cy="663" r="10" stroke="none" stroke-width="2" fill="#ad2122"/>
+<text x="61" y="673" text-anchor="start" font-family="Arial" font-weight="700" letter-spacing="0" font-size="31" fill="#161616">A running task holds one agent reservation until the work settles.</text>
+</svg>
