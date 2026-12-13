@@ -38,3 +38,12 @@ This index maps the maintained documentation for the NoOrg runtime. Product docu
 - [Reference](reference/README.md)
 - [Development](development/README.md)
 - [Design](design/README.md)
+
+## Was an agent action repeated after recovery?
+
+Follow one action through the
+[execution semantics](manuscript/04_execution_semantics.md). Locate the durable record
+associated with it in the
+[claims and evidence guide](manuscript/09_claims_and_evidence.md). Compare the recorded
+attempt, acknowledgement and observed external effect before deciding whether a retry
+is appropriate.
