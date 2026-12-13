@@ -75,3 +75,19 @@ The rendered files are `docs/manuscript/output/noorg-manuscript.html` and
 `docs/manuscript/output/noorg-manuscript.pdf`.
 
 The local provider is selected explicitly for ordinary validation. A live provider run requires `NOORG_LLM_PROVIDER=openai` and `OPENAI_API_KEY`.
+
+## Cover and graphical abstract
+
+A queued task can start or be cancelled. A running task can complete, retry, fail or be cancelled. The [cover drawing](art/cover.svg) appears on physical page 1.
+
+A registered agent needs capacity and a matching capability set. See the [graphical abstract](art/graphical-abstract.svg) on page 2.
+
+The editable SVG drawings contain titles and text descriptions. The renderer
+reads their checked-in PNG exports. After editing a drawing, reproduce both
+exports from the repository root using librsvg and Arial.
+
+```sh
+for figure in cover graphical-abstract; do
+  rsvg-convert -z 2 -o "docs/manuscript/art/$figure.png" "docs/manuscript/art/$figure.svg"
+done
+```

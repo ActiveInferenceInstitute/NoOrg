@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc" width="1200" height="1390" viewBox="0 0 1200 1390">
+<title id="title">When may a task complete?</title>
+<desc id="desc">A registered agent needs capacity and a matching capability set.</desc>
+<defs>
+<marker id="tip161616" viewBox="0 0 14 14" refX="12" refY="7" markerWidth="18" markerHeight="18" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1L13 7L1 13Z" fill="#161616"/></marker>
+<marker id="tipad2122" viewBox="0 0 14 14" refX="12" refY="7" markerWidth="18" markerHeight="18" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1L13 7L1 13Z" fill="#ad2122"/></marker>
+</defs>
+<rect x="0" y="0" width="1200" height="1390" fill="#ffffff" stroke="none" stroke-width="2"/>
+<path d="M10 10H1190" stroke="#161616" stroke-width="5" fill="none"/>
+<text x="14" y="60" text-anchor="start" font-family="Arial" font-weight="700" letter-spacing="2" font-size="25" fill="#161616">GRAPHICAL ABSTRACT</text>
+<text x="1184" y="60" text-anchor="end" font-family="Arial" font-weight="700" letter-spacing="2" font-size="24" fill="#ad2122">TASK EXECUTION</text>
+<text x="15" y="158" text-anchor="start" font-family="Arial" font-weight="700" letter-spacing="0" font-size="57" fill="#161616">When may a task complete?</text>
+<text x="16" y="218" text-anchor="start" font-family="Arial" font-weight="400" letter-spacing="0" font-size="32" fill="#565656">A registered agent needs capacity and a matching capability set.</text>
+<path d="M12 260H1188" stroke="#161616" stroke-width="3" fill="none"/>
+<text x="57" y="350" text-anchor="middle" font-family="Arial" font-weight="700" letter-spacing="0" font-size="32" fill="#ad2122">01</text>
+<text x="122" y="351" text-anchor="start" font-family="Arial" font-weight="700" letter-spacing="0" font-size="40" fill="#161616">Check the assignment</text>
+<text x="126" y="432" text-anchor="start" font-family="Arial" font-weight="700" letter-spacing="2" font-size="26" fill="#565656">REQUEST</text>
+<text x="126" y="492" text-anchor="start" font-family="Arial" font-weight="700" letter-spacing="0" font-size="36" fill="#161616">{ summarize }</text>
+<text x="505" y="492" text-anchor="start" font-family="Arial" font-weight="700" letter-spacing="0" font-size="52" fill="#ad2122">⊆</text>
+<text x="616" y="432" text-anchor="start" font-family="Arial" font-weight="700" letter-spacing="2" font-size="26" fill="#565656">AGENT CAPABILITIES</text>
+<text x="616" y="492" text-anchor="start" font-family="Arial" font-weight="700" letter-spacing="0" font-size="36" fill="#161616">{ summarize, compare }</text>
+<text x="124" y="551" text-anchor="start" font-family="Arial" font-weight="400" letter-spacing="0" font-size="31" fill="#161616">A named agent must also match the requested identifier.</text>
+<path d="M10 620H1190" stroke="#d2d2d2" stroke-width="2" fill="none"/>
+<text x="57" y="712" text-anchor="middle" font-family="Arial" font-weight="700" letter-spacing="0" font-size="32" fill="#ad2122">02</text>
+<text x="122" y="713" text-anchor="start" font-family="Arial" font-weight="700" letter-spacing="0" font-size="40" fill="#161616">Reserve one available place</text>
+<rect x="126" y="762" width="290" height="90" fill="#161616" stroke="#161616" stroke-width="4"/>
+<text x="271" y="819" text-anchor="middle" font-family="Arial" font-weight="700" letter-spacing="0" font-size="32" fill="#ffffff">In use</text>
+<rect x="456" y="762" width="290" height="90" fill="#161616" stroke="#161616" stroke-width="4"/>
+<text x="601" y="819" text-anchor="middle" font-family="Arial" font-weight="700" letter-spacing="0" font-size="32" fill="#ffffff">In use</text>
+<rect x="786" y="762" width="290" height="90" fill="#ffffff" stroke="#ad2122" stroke-width="4"/>
+<text x="931" y="819" text-anchor="middle" font-family="Arial" font-weight="700" letter-spacing="0" font-size="32" fill="#ad2122">Available</text>
+<text x="126" y="917" text-anchor="start" font-family="Arial" font-weight="400" letter-spacing="0" font-size="31" fill="#161616">Example limit of three. Two active tasks leave one place.</text>
+<path d="M10 977H1190" stroke="#d2d2d2" stroke-width="2" fill="none"/>
+<text x="57" y="1065" text-anchor="middle" font-family="Arial" font-weight="700" letter-spacing="0" font-size="32" fill="#ad2122">03</text>
+<text x="122" y="1066" text-anchor="start" font-family="Arial" font-weight="700" letter-spacing="0" font-size="40" fill="#161616">Validate and persist the result</text>
+<text x="126" y="1141" text-anchor="start" font-family="Arial" font-weight="700" letter-spacing="0" font-size="35" fill="#161616">Agent output</text>
+<path d="M372 1128H493" stroke="#ad2122" stroke-width="4" fill="none" marker-end="url(#tipad2122)"/>
+<text x="519" y="1141" text-anchor="start" font-family="Arial" font-weight="700" letter-spacing="0" font-size="35" fill="#161616">Schema check</text>
+<path d="M781 1128H875" stroke="#ad2122" stroke-width="4" fill="none" marker-end="url(#tipad2122)"/>
+<text x="901" y="1141" text-anchor="start" font-family="Arial" font-weight="700" letter-spacing="0" font-size="35" fill="#161616">Completion</text>
+<text x="126" y="1201" text-anchor="start" font-family="Arial" font-weight="400" letter-spacing="0" font-size="30" fill="#565656">An invalid result cannot enter the completed state.</text>
+<path d="M10 1242H1190" stroke="#161616" stroke-width="4" fill="none"/>
+<text x="16" y="1302" text-anchor="start" font-family="Arial" font-weight="700" letter-spacing="2" font-size="26" fill="#ad2122">READOUT</text>
+<text x="16" y="1364" text-anchor="start" font-family="Arial" font-weight="700" letter-spacing="0" font-size="33" fill="#161616">A settled task releases its reservation, including on failure.</text>
+</svg>

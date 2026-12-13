@@ -1,6 +1,14 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+  mkdirSync,
+  rmSync,
+} from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { z } from 'zod';
 import { checkFigureLinks, checkRenderedReferences } from './manuscript-checks';
@@ -190,6 +198,9 @@ async function collectEvidence(): Promise<void> {
 
 function renderFigures(): void {
   ensureDirectory(figureRoot);
+  for (const plate of ['cover.png', 'graphical-abstract.png']) {
+    copyFileSync(resolve(manuscriptRoot, 'art', plate), resolve(figureRoot, plate));
+  }
   const browser = findFigureBrowser();
   const puppeteerConfig = {
     ...(browser ? { executablePath: browser } : {}),
