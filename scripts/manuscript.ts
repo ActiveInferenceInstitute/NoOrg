@@ -317,6 +317,7 @@ function render(): void {
   const from = '--from=markdown+yaml_metadata_block+tex_math_dollars';
   const common = [
     `--metadata-file=${metadata}`,
+    `--lua-filter=${resolve(manuscriptRoot, 'byline.lua')}`,
     '--filter=pandoc-crossref',
     '--citeproc',
     '--standalone',
