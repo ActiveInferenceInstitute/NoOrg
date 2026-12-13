@@ -128,3 +128,7 @@ NoOrg is published under the [MIT License](LICENSE.md). See [Contributing](CONTR
 This repository carries a committed [`.aii/`](.aii/README.md) sidecar with curated
 InstituteOS metadata (`aii-sidecar/v1`): category, maturity, ecosystem relations,
 key artifacts, provenance, and portable tasks. InstituteOS reads this metadata.
+
+## Active Inference Skills
+
+See the [repository skill bundle](skills/README.md) for portable procedures, their source revisions, and installation instructions.
