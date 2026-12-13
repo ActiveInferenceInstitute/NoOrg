@@ -1,6 +1,10 @@
 # NoOrg manuscript
 
+**[Daniel Ari Friedman](https://orcid.org/0000-0001-6232-9096)** · Active Inference Institute
+
 This directory contains the reproducible source manuscript for the NoOrg runtime. It documents the executable TypeScript contracts, task semantics, provider boundary, persistence model, verification evidence, and claim limits.
+
+The [publication metadata](config.yaml) separates the author from the affiliation. The [Pandoc filter](byline.lua) displays both on the title page and keeps the person alone in the HTML and PDF author fields.
 
 ## Chapters
 

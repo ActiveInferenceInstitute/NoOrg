@@ -1,7 +1,6 @@
 title: 'NoOrg: A Typed, Durable Runtime for Explicit Agent Execution'
-author:
-  - 'Daniel Ari Friedman'
-  - 'Active Inference Institute'
+author: 'Daniel Ari Friedman'
+affiliation: 'Active Inference Institute'
 date: '{{RELEASE_DATE}}'
 lang: en-US
 toc: true
