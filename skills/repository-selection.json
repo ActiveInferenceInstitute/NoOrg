@@ -1,34 +1,34 @@
 {
-  "schema": "aii-host-skill-bundle/v1",
+  "host_baseline": "0c2fcea0bd09d82a01a5963e1589599114133af3",
   "host_repository": "ActiveInferenceInstitute/NoOrg",
-  "host_baseline": "8f0487104dcf1fbe4ac905bbe01e4042eb595d2c",
-  "skills_source": {
-    "repository": "ActiveInferenceInstitute/aii-active-inference-skills",
-    "commit": "a51b4323f4aab07011948cb223203b9410a256e5"
-  },
+  "schema": "aii-host-skill-bundle/v1",
   "selected_ids": [
     "aii-check-readiness"
   ],
   "selection": {
-    "repository": "ActiveInferenceInstitute/NoOrg",
-    "revision": "981e8e3636d0465d0140c7578ed6fc4d310daf7d",
-    "url": "https://github.com/ActiveInferenceInstitute/NoOrg/blob/981e8e3636d0465d0140c7578ed6fc4d310daf7d/docs/development/gate.md",
     "direct_skills": [
       "aii-check-readiness"
     ],
     "prerequisite_skills": [],
+    "repository": "ActiveInferenceInstitute/NoOrg",
+    "revision": "981e8e3636d0465d0140c7578ed6fc4d310daf7d",
     "routes": [
       {
-        "route_id": "repo-970712065",
+        "qualification": "reference",
         "revision": "981e8e3636d0465d0140c7578ed6fc4d310daf7d",
-        "url": "https://github.com/ActiveInferenceInstitute/NoOrg/blob/981e8e3636d0465d0140c7578ed6fc4d310daf7d/docs/development/gate.md",
+        "route_id": "repo-970712065",
+        "run_ids": [],
         "runtime": null,
         "skills": [
           "aii-check-readiness"
         ],
-        "qualification": "reference",
-        "run_ids": []
+        "url": "https://github.com/ActiveInferenceInstitute/NoOrg/blob/981e8e3636d0465d0140c7578ed6fc4d310daf7d/docs/development/gate.md"
       }
-    ]
+    ],
+    "url": "https://github.com/ActiveInferenceInstitute/NoOrg/blob/981e8e3636d0465d0140c7578ed6fc4d310daf7d/docs/development/gate.md"
+  },
+  "skills_source": {
+    "commit": "bf2042e70430b9ec5787559c7fca26b87d3c15aa",
+    "repository": "ActiveInferenceInstitute/aii-active-inference-skills"
   }
 }
