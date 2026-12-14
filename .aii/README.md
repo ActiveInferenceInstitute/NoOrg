@@ -24,7 +24,7 @@ Institute repositories without touching this project's own content. The schema i
 | Category | `research` |
 | Status | `active` |
 | Maturity | `wip` |
-| License | `CC-BY-NC-SA-4.0` |
+| License | `MIT` |
 | Default branch | `main` |
 | Homepage | — |
 | Tags | `noorg`, `typescript`, `agents`, `runtime`, `llm` |
