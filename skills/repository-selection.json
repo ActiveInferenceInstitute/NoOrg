@@ -1,5 +1,5 @@
 {
-  "host_baseline": "0c2fcea0bd09d82a01a5963e1589599114133af3",
+  "host_baseline": "54e1b7ae46b5d74d040b5d35d15e44d5721ab796",
   "host_repository": "ActiveInferenceInstitute/NoOrg",
   "schema": "aii-host-skill-bundle/v1",
   "selected_ids": [
@@ -28,7 +28,7 @@
     "url": "https://github.com/ActiveInferenceInstitute/NoOrg/blob/981e8e3636d0465d0140c7578ed6fc4d310daf7d/docs/development/gate.md"
   },
   "skills_source": {
-    "commit": "bf2042e70430b9ec5787559c7fca26b87d3c15aa",
+    "commit": "472c77a40b751349e09583bae328e5879249ee55",
     "repository": "ActiveInferenceInstitute/aii-active-inference-skills"
   }
 }
