@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "repository": "ActiveInferenceInstitute/NoOrg",
+  "tag": "v2026.12.16",
+  "mode": "snapshot",
+  "anchors": [
+    "README.md",
+    "package.json",
+    "package-lock.json",
+    "CITATION.cff",
+    "docs/development/gate.md",
+    "run.sh"
+  ],
+  "rationale": "The private npm application manifest and the versioned state stores retain their compatibility identities."
+}
