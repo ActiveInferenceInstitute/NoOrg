@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Checked public guide links against Git and added separate checks for required diagrams in manuscript chapters, hydrated Markdown and rendered HTML.
 - Added `npm run install:locked` for development, CI and both container stages. It checks dependency hooks against reviewed lockfile paths and versions, then installs with lifecycle scripts disabled. The manuscript job installs Chrome headless shell separately.
 - Made `scripts/gnn-conformance.py` fail closed: the GNN type checker returns `True`, `2` (invalid files or none found) or `False`, and only `True` now passes. Syntax checks pass `is_content=True`, and the printed receipt gains a `scope` field with a source-dependent `result` (`repository-content-passed` for repository sketches, `pinned-exemplar-baseline-passed` for the pinned exemplar baseline). Covered by `tests/unit/gnn-conformance.test.ts`, which asserts that `2`, `False` and `None` all fail closed on both the repository-sketch and pinned-exemplar paths.
 - Corrected sidecar documentation paths to `docs/INTEGRATION.md` and `docs/AGENTS.md`, relative to `.aii/`; manuscript provenance now records `sourceDirty` alongside HEAD, and extracted PDF text is checked for the same unresolved tokens/references as HTML.

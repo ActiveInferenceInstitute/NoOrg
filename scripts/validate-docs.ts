@@ -1,29 +1,31 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative, resolve, sep } from 'node:path';
+import { join, posix, relative, resolve, sep } from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { chapterFigures, markdownLinks } from './manuscript-checks';
 
 const root = resolve(process.cwd());
-const trackedFiles = execFileSync('git', ['ls-files', '*.md'], { cwd: root })
-  .toString()
-  .split('\n')
-  .filter(Boolean);
-const manuscriptFiles = execFileSync('find', ['docs', '-type', 'f', '-name', '*.md'], { cwd: root })
-  .toString()
-  .split('\n')
-  .filter(Boolean);
-const files = [...new Set([...trackedFiles, ...manuscriptFiles])];
+
+function gitFiles(...args: string[]): string[] {
+  return execFileSync('git', ['ls-files', '-z', ...args], { cwd: root, encoding: 'utf8' })
+    .split('\0')
+    .filter(Boolean);
+}
+
+const tracked = new Set(gitFiles());
+const published = new Set(tracked);
+for (const file of tracked) {
+  for (let dir = posix.dirname(file); dir !== '.' && !published.has(dir); dir = posix.dirname(dir))
+    published.add(dir);
+}
+const localFiles = gitFiles('--others', '--exclude-standard', '--', 'docs');
+const files = [...tracked, ...localFiles].filter(file => file.endsWith('.md'));
 const broken: string[] = [];
-const markdownLink = /!?\[[^\]]+\]\(([^)\s]+)(?:\s+[^)]*)?\)/g;
 const headingSlug = (value: string): string =>
   value
     .toLowerCase()
     .replace(/[^a-z0-9 -]/g, '')
     .trim()
     .replace(/\s+/g, '-');
-
-function isGeneratedManuscriptAsset(file: string, target: string): boolean {
-  return file.startsWith('docs/manuscript/') && target.startsWith('output/figures/');
-}
 
 function existsWithExactCase(path: string): boolean {
   const relativePath = relative(root, path);
@@ -43,27 +45,65 @@ function existsWithExactCase(path: string): boolean {
   return true;
 }
 
+const required = new Map<string, Set<string>>();
+for (const [chapter, names] of chapterFigures) {
+  const file = `docs/manuscript/${chapter}`;
+  if (!tracked.has(file)) broken.push(`Missing tracked chapter: ${file}`);
+  required.set(file, new Set(names.map(name => `output/figures/${name}.png`)));
+  for (const name of names) {
+    const source = `docs/manuscript/figures/${name}.mmd`;
+    if (
+      !tracked.has(source) ||
+      !existsWithExactCase(resolve(root, source)) ||
+      !statSync(source).isFile()
+    )
+      broken.push(`${file}: missing tracked figure source ${source}`);
+  }
+}
+
 for (const file of files) {
-  if (!existsSync(resolve(root, file))) continue;
-  const content = readFileSync(resolve(root, file), 'utf8')
-    .replace(/```[\s\S]*?```/g, '')
-    .replace(/`[^`]*`/g, '');
-  for (const match of content.matchAll(markdownLink)) {
-    const target = match[1];
+  if (!existsSync(resolve(root, file))) {
+    broken.push(`Missing Markdown file: ${file}`);
+    continue;
+  }
+  // Supplemental local pages can use adjacent files. Public pages must work from Git alone.
+  const available = (path: string): boolean =>
+    !tracked.has(file) || published.has(relative(root, path).split(sep).join('/'));
+  const links = markdownLinks(readFileSync(resolve(root, file), 'utf8'));
+  const expected = required.get(file);
+  for (const target of expected ?? []) {
+    if (!links.some(link => link.image && link.target === target))
+      broken.push(`${file}: missing image link ${target}`);
+  }
+  for (const { target, image } of links) {
     if (!target || /^https?:\/\//.test(target) || target.startsWith('mailto:')) continue;
-    if (isGeneratedManuscriptAsset(file, target)) continue;
-    const [pathPart, anchor] = target.split('#');
+    if (image && expected?.has(target)) continue;
+    let pathPart: string;
+    let anchor: string;
+    try {
+      const [path = '', fragment = ''] = target.split('#');
+      pathPart = decodeURIComponent(path.split('?')[0] ?? '');
+      anchor = decodeURIComponent(fragment);
+    } catch {
+      broken.push(`${file}: invalid URL encoding ${target}`);
+      continue;
+    }
     const targetPath = pathPart ? resolve(root, file, '..', pathPart) : resolve(root, file);
+    if (!available(targetPath)) {
+      broken.push(`${file}: ${target} (not tracked)`);
+      continue;
+    }
     const candidates = [
       targetPath,
       `${targetPath}.md`,
       resolve(targetPath, 'README.md'),
       resolve(targetPath, 'index.md'),
     ];
-    const resolved = candidates.find(
-      candidate => existsWithExactCase(candidate) && statSync(candidate).isFile()
-    );
     if (!anchor && existsWithExactCase(targetPath)) continue;
+    const resolved = candidates.find(
+      candidate =>
+        available(candidate) && existsWithExactCase(candidate) && statSync(candidate).isFile()
+    );
     if (!resolved) {
       broken.push(`${file}: ${target}`);
       continue;

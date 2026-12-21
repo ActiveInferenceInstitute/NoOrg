@@ -106,6 +106,10 @@ them directly (`npm run type-check`, `npm run lint`, `npm test`,
 
 Generated files belong in ignored build, coverage, runtime-data, log, and `docs/manuscript/output/` directories. The repository stores source, tests, configuration, manuscript source, documentation, and domain unit content.
 
+`./run.sh docs` checks guide links against Git. Link to the tracked generator in public
+guides and show generated paths as code. `./run.sh manuscript` checks the chapter
+diagrams in hydrated Markdown and rendered HTML.
+
 Use `npm run release:check` before publishing or pushing release work. It composes the local validation gate, executable example, dependency audit, manuscript rendering and inspection, and whitespace checks. Use `npm run clean` only for generated build, coverage, and manuscript-output directories; runtime state under `data/` is not deleted by the cleanup command.
 
 ## Project guides

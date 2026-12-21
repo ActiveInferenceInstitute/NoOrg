@@ -45,9 +45,16 @@ The declared tokens are `RELEASE_DATE`, `EVIDENCE_TEST_COUNT`,
 and the validator checks the same token list. `config.yaml` consumes
 `RELEASE_DATE` as its `date`.
 
-The figure registry is the `figures` list in `scripts/manuscript.ts`
-(`architecture`, `lifecycle`, `provider`, `persistence`, `verification`); the
-validator fails when a source `.mmd` or its rendered `.png` is missing.
+The [chapter registry](../../scripts/manuscript-checks.ts) pairs the architecture
+and execution chapters with their [dependency graph](figures/architecture.mmd)
+and [lifecycle diagram](figures/lifecycle.mmd). The [renderer](../../scripts/manuscript.ts)
+also produces the provider, persistence and verification diagrams.
+
+`./run.sh docs` checks public links against tracked paths, including the Mermaid
+sources. Only registered chapter images can refer to generated PNGs. After
+hydration, `./run.sh manuscript` checks the paths from each chapter and from the
+rendered HTML. It moves each diagram out of place in a temporary copy and
+requires the HTML check to report that file, then restores it and checks again.
 
 ## Toolchain
 
