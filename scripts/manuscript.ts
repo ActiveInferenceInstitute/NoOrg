@@ -200,7 +200,7 @@ function renderFigures(): void {
   const puppeteerConfig = {
     ...(browser ? { executablePath: browser } : {}),
     timeout: 120000,
-    args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
+    args: ['--disable-dev-shm-usage'],
   };
   const puppeteerConfigPath = resolve(outputRoot, 'puppeteer-config.json');
   writeFileSync(puppeteerConfigPath, `${JSON.stringify(puppeteerConfig, null, 2)}\n`, 'utf8');
