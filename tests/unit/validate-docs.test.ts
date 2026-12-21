@@ -2,7 +2,13 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { chapterFigures, linkedFigures, markdownLinks } from '../../scripts/manuscript-checks';
+import {
+  chapterFigures,
+  figures,
+  linkedFigures,
+  markdownLinks,
+  plates,
+} from '../../scripts/manuscript-checks';
 
 it('keeps the public index and diagram sources reachable from the guides', () => {
   const links = (file: string) =>
@@ -34,10 +40,12 @@ it('checks guide links against Git even when local and generated files exist', (
     const guide = `\`![example](${figure})\`\n[notes]: ../Notes%20page.md`;
     write('docs/Notes page.md', '# Notes');
     write(`${manuscript}/README.md`, guide);
+    mkdirSync(join(root, manuscript, 'art'));
+    for (const plate of plates) write(`${manuscript}/art/${plate}`, 'plate');
+    for (const name of figures) write(`${manuscript}/figures/${name}.mmd`, 'graph TD');
     for (const [chapter, names] of chapterFigures) {
-      const images = names.map(name => `![diagram](output/figures/${name}.png)`);
+      const images = names.map(name => `![diagram](output/figures/${name}.png){#fig:${name}}`);
       write(`${manuscript}/${chapter}`, images.join('\n'));
-      for (const name of names) write(`${manuscript}/figures/${name}.mmd`, 'graph TD');
     }
     git('add', '.');
     expect(check().status).toBe(0);
@@ -51,14 +59,17 @@ it('checks guide links against Git even when local and generated files exist', (
     git('add', 'docs/README.md');
     expect(check().status).toBe(0);
 
-    git('rm', '--cached', `${manuscript}/figures/architecture.mmd`);
+    const withheld = ['figures/architecture.mmd', 'figures/provider.mmd', 'art/cover.png'];
+    git('rm', '--cached', ...withheld.map(file => `${manuscript}/${file}`));
+    write(`${manuscript}/03_architecture.md`, `<!-- ![diagram](${figure}){#fig:architecture} -->`);
     write(`${manuscript}/README.md`, `![](${figure})\n[notes]: ../Notes%20page.md#missing`);
     write(`${manuscript}/04_execution_semantics.md`, `![wrong chapter](${figure})`);
     const result = check();
     expect(result.status).toBe(1);
     expect(result.stderr).toContain(`${manuscript}/README.md: ${figure}`);
     expect(result.stderr).toContain('unresolved anchor ../Notes%20page.md#missing');
-    expect(result.stderr).toContain(`${manuscript}/figures/architecture.mmd`);
+    for (const file of withheld) expect(result.stderr).toContain(`${manuscript}/${file}`);
+    expect(result.stderr).toContain(`03_architecture.md: missing image link ${figure}`);
     expect(result.stderr).toContain(`${manuscript}/04_execution_semantics.md: ${figure}`);
     expect(result.stderr).toContain('output/figures/lifecycle.png');
   } finally {

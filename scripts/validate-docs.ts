@@ -1,7 +1,13 @@
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, posix, relative, resolve, sep } from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { chapterFigures, markdownLinks } from './manuscript-checks';
+import {
+  chapterFigures,
+  checkChapterFigures,
+  figures,
+  markdownLinks,
+  plates,
+} from './manuscript-checks';
 
 const root = resolve(process.cwd());
 
@@ -45,20 +51,15 @@ function existsWithExactCase(path: string): boolean {
   return true;
 }
 
-const required = new Map<string, Set<string>>();
-for (const [chapter, names] of chapterFigures) {
-  const file = `docs/manuscript/${chapter}`;
-  if (!tracked.has(file)) broken.push(`Missing tracked chapter: ${file}`);
-  required.set(file, new Set(names.map(name => `output/figures/${name}.png`)));
-  for (const name of names) {
-    const source = `docs/manuscript/figures/${name}.mmd`;
-    if (
-      !tracked.has(source) ||
-      !existsWithExactCase(resolve(root, source)) ||
-      !statSync(source).isFile()
-    )
-      broken.push(`${file}: missing tracked figure source ${source}`);
-  }
+const inputs = [
+  ...chapterFigures.keys(),
+  ...figures.map(name => `figures/${name}.mmd`),
+  ...plates.map(name => `art/${name}`),
+];
+for (const input of inputs) {
+  const file = `docs/manuscript/${input}`;
+  if (!tracked.has(file) || !existsWithExactCase(resolve(root, file)) || !lstatSync(file).isFile())
+    broken.push(`Missing tracked manuscript input: ${file}`);
 }
 
 for (const file of files) {
@@ -69,15 +70,20 @@ for (const file of files) {
   // Supplemental local pages can use adjacent files. Public pages must work from Git alone.
   const available = (path: string): boolean =>
     !tracked.has(file) || published.has(relative(root, path).split(sep).join('/'));
-  const links = markdownLinks(readFileSync(resolve(root, file), 'utf8'));
-  const expected = required.get(file);
-  for (const target of expected ?? []) {
-    if (!links.some(link => link.image && link.target === target))
-      broken.push(`${file}: missing image link ${target}`);
+  const content = readFileSync(resolve(root, file), 'utf8');
+  const chapter = posix.relative('docs/manuscript', file);
+  const expected = chapterFigures.get(chapter);
+  if (expected) {
+    try {
+      checkChapterFigures(chapter, content, 'output');
+    } catch (error) {
+      if (!(error instanceof Error)) throw error;
+      broken.push(`docs/manuscript/${error.message}`);
+    }
   }
-  for (const { target, image } of links) {
+  for (const { target, image } of markdownLinks(content)) {
     if (!target || /^https?:\/\//.test(target) || target.startsWith('mailto:')) continue;
-    if (image && expected?.has(target)) continue;
+    if (image && expected?.some(name => target === `output/figures/${name}.png`)) continue;
     let pathPart: string;
     let anchor: string;
     try {

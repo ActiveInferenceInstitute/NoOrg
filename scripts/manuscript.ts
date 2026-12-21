@@ -12,12 +12,14 @@ import {
 import { basename, join, relative, resolve } from 'node:path';
 import { z } from 'zod';
 import {
+  activeMarkdown,
   chapterFigures,
   checkChapterFigures,
   checkFigureLinks,
   checkFigureRemovals,
   checkRenderedReferences,
-  linkedFigures,
+  figures,
+  plates,
 } from './manuscript-checks';
 import { AnalysisAgent } from '../src/agents/builtins';
 import { AgentRegistry } from '../src/agents/registry';
@@ -37,7 +39,6 @@ const evidenceRoot = resolve(outputRoot, 'evidence');
 const hydratedRoot = resolve(outputRoot, 'manuscript');
 const figureRoot = resolve(outputRoot, 'figures');
 const chapters = [...chapterFigures.keys()];
-const figures = [...linkedFigures, 'provider', 'persistence', 'verification'];
 
 interface RuntimeEvidence {
   readonly generatedAt: string;
@@ -192,7 +193,7 @@ async function collectEvidence(): Promise<void> {
 
 function renderFigures(): void {
   ensureDirectory(figureRoot);
-  for (const plate of ['cover.png', 'graphical-abstract.png']) {
+  for (const plate of plates) {
     copyFileSync(resolve(manuscriptRoot, 'art', plate), resolve(figureRoot, plate));
   }
   const browser = findFigureBrowser();
@@ -221,7 +222,7 @@ function sourceFiles(): string[] {
   return [...chapters, 'config.yaml', 'references.bib'].map(file => resolve(manuscriptRoot, file));
 }
 
-function hydrate(): void {
+function hydratedSources(): { file: string; content: string }[] {
   const evidencePath = resolve(evidenceRoot, 'runtime.json');
   if (!existsSync(evidencePath))
     throw new Error('Run manuscript:evidence before manuscript:hydrate');
@@ -237,20 +238,26 @@ function hydrate(): void {
     EVIDENCE_STATE_REVISION: String(evidence.stateRevision),
     EVIDENCE_EVENT_DELIVERIES: String(evidence.eventDeliveries),
   };
-  rmSync(hydratedRoot, { recursive: true, force: true });
-  ensureDirectory(hydratedRoot);
-  for (const source of sourceFiles()) {
+  return sourceFiles().map(source => {
     const file = relative(manuscriptRoot, source);
     let content = readFileSync(source, 'utf8');
     for (const [key, value] of Object.entries(values))
       content = content.replaceAll(`{{${key}}}`, value);
-    content = content.replaceAll('output/figures/', '../figures/');
+    return { file, content: content.replaceAll('output/figures/', '../figures/') };
+  });
+}
+
+function hydrate(): void {
+  const sources = hydratedSources();
+  rmSync(hydratedRoot, { recursive: true, force: true });
+  ensureDirectory(hydratedRoot);
+  for (const { file, content } of sources) {
     writeFileSync(resolve(hydratedRoot, file), content, 'utf8');
   }
 }
 
 function labelsIn(content: string): string[] {
-  return [...content.matchAll(/\{#([A-Za-z0-9:_-]+)\}/g)].flatMap(match =>
+  return [...activeMarkdown(content).matchAll(/\{#([A-Za-z0-9:_-]+)\}/g)].flatMap(match =>
     match[1] ? [match[1]] : []
   );
 }
@@ -267,10 +274,15 @@ function validateManuscript(): void {
   const allSource = sourceFiles()
     .map(file => read(file, 'output'))
     .join('\n');
-  const hydratedFiles = chapters.map(file => resolve(hydratedRoot, file));
-  if (hydratedFiles.some(file => !existsSync(file)))
-    throw new Error('Hydrated manuscript is incomplete');
-  const hydrated = hydratedFiles.map(file => read(file, '..')).join('\n');
+  const hydrated = hydratedSources()
+    .map(({ file, content }) => {
+      const path = resolve(hydratedRoot, file);
+      if (!existsSync(path)) throw new Error(`Missing hydrated manuscript file: ${file}`);
+      const actual = read(path, '..');
+      if (actual !== content) throw new Error(`Stale hydrated manuscript file: ${file}`);
+      return actual;
+    })
+    .join('\n');
   const violations: string[] = [];
   const labels = labelsIn(allSource);
   const duplicates = labels.filter((label, index) => labels.indexOf(label) !== index);
@@ -418,11 +430,7 @@ function inspectRendered(): void {
   const htmlFile = resolve(outputRoot, 'noorg-manuscript.html');
   const html = readFileSync(htmlFile, 'utf8');
   checkRenderedReferences(html, 'HTML');
-  checkFigureLinks(
-    htmlFile,
-    html,
-    linkedFigures.map(name => `${name}.png`)
-  );
+  checkFigureLinks(htmlFile, html);
   checkFigureRemovals(htmlFile);
   if (existsSync(resolve(outputRoot, 'noorg-manuscript.pdf'))) {
     const pdfText = execFileSync('pdftotext', [resolve(outputRoot, 'noorg-manuscript.pdf'), '-'], {
