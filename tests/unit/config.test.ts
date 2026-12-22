@@ -69,6 +69,31 @@ describe('configuration', () => {
     ).toBe('0.0.0.0');
   });
 
+  it('requires authentication when an explicit host binds beyond loopback', () => {
+    expect(() =>
+      loadConfig({
+        NODE_ENV: 'development',
+        NOORG_LLM_PROVIDER: 'local',
+        NOORG_HOST: '0.0.0.0',
+      })
+    ).toThrow('NOORG_HTTP_AUTH_TOKEN');
+    expect(
+      loadConfig({
+        NODE_ENV: 'development',
+        NOORG_LLM_PROVIDER: 'local',
+        NOORG_HOST: '0.0.0.0',
+        NOORG_HTTP_AUTH_TOKEN: 'secret',
+      }).server.authToken
+    ).toBe('secret');
+    expect(
+      loadConfig({
+        NODE_ENV: 'development',
+        NOORG_LLM_PROVIDER: 'local',
+        NOORG_HOST: '127.0.0.1',
+      }).server.authToken
+    ).toBeUndefined();
+  });
+
   it('loads provider governance and configured agent modules', () => {
     expect(
       loadConfig({

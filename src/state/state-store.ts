@@ -40,7 +40,6 @@ function isMissingFile(error: unknown): boolean {
 }
 
 function isLiveProcess(pid: number): boolean {
-  if (pid === process.pid) return true;
   try {
     process.kill(pid, 0);
     return true;
@@ -572,8 +571,13 @@ export class FileStateStore implements StateStore {
     const owner = lock.owner;
     if (owner === undefined)
       throw new NoOrgError('STATE_LOCKED', 'State lock owner is incomplete or ambiguous');
-    const age = Date.now() - (owner.createdAt === 0 ? lock.identity.mtimeMs : owner.createdAt);
-    if (age < staleLockMs || isLiveProcess(owner.pid)) {
+    const createdAt = owner.createdAt === 0 ? lock.identity.mtimeMs : owner.createdAt;
+    const age = Date.now() - createdAt;
+    // A container restart can reuse the pid this process now has. Its lock
+    // predates our start, so the pid belongs to the lease's dead owner.
+    const processStartedAt = Date.now() - process.uptime() * 1000;
+    const reusedOwnPid = owner.pid === process.pid && createdAt < processStartedAt;
+    if (age < staleLockMs || (isLiveProcess(owner.pid) && !reusedOwnPid)) {
       throw new NoOrgError('STATE_LOCKED', `State file ${this.filePath} is already in use`);
     }
   }

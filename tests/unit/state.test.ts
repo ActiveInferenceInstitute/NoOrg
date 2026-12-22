@@ -89,6 +89,36 @@ describe('MemoryStateStore', () => {
     await rm(directory, { recursive: true, force: true });
   });
 
+  it('reclaims an old lock whose pid was reused by this process', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'noorg-reused-pid-'));
+    const filePath = join(directory, 'state.json');
+    const lockPath = `${filePath}.lock`;
+    await mkdir(lockPath);
+    await writeFile(
+      join(lockPath, 'owner'),
+      JSON.stringify({ pid: process.pid, createdAt: Date.now() - 60_000, token: 'foreign' })
+    );
+    const state = new FileStateStore(filePath);
+    await state.load();
+    expect(state.isOpen()).toBe(true);
+    await state.close();
+    await rm(directory, { recursive: true, force: true });
+  });
+
+  it('rejects a fresh lock even when its pid matches this process', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'noorg-fresh-pid-'));
+    const filePath = join(directory, 'state.json');
+    const lockPath = `${filePath}.lock`;
+    await mkdir(lockPath);
+    await writeFile(
+      join(lockPath, 'owner'),
+      JSON.stringify({ pid: process.pid, createdAt: Date.now(), token: 'foreign' })
+    );
+    const state = new FileStateStore(filePath);
+    await expect(state.load()).rejects.toMatchObject({ code: 'STATE_LOCKED' });
+    await rm(directory, { recursive: true, force: true });
+  });
+
   it('rejects a structurally invalid current envelope and enforces closed memory state', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'noorg-invalid-envelope-'));
     const filePath = join(directory, 'state.json');
