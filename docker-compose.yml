@@ -6,6 +6,7 @@ services:
     env_file:
       - .env
     environment:
+      NODE_ENV: production
       NOORG_HOST: 0.0.0.0
       NOORG_STATE_PATH: /app/data/state.json
     volumes:
