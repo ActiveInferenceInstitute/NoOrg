@@ -4,6 +4,7 @@ import type { ProviderKind } from '../domain/types';
 
 const environmentSchema = z.enum(['development', 'test', 'production']);
 const providerSchema = z.enum(['local', 'openai']);
+const loopbackHosts = new Set(['127.0.0.1', 'localhost', '::1']);
 
 function integer(name: string, fallback: number, minimum: number, maximum?: number) {
   const numberSchema = z.coerce.number().int().min(minimum, `${name} must be at least ${minimum}`);
@@ -139,6 +140,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   if (parsed.data.NODE_ENV === 'production' && !parsed.data.NOORG_HTTP_AUTH_TOKEN) {
     throw new Error('NOORG_HTTP_AUTH_TOKEN is required in production');
   }
+  const host =
+    parsed.data.NOORG_HOST ?? (parsed.data.NODE_ENV === 'production' ? '0.0.0.0' : '127.0.0.1');
+  if (!parsed.data.NOORG_HTTP_AUTH_TOKEN && !loopbackHosts.has(host)) {
+    throw new Error('NOORG_HTTP_AUTH_TOKEN is required when the server binds beyond loopback');
+  }
   const agentModuleDigests: Record<string, string> = {};
   for (const entry of parsed.data.NOORG_AGENT_MODULE_TRUSTED_SHA256) {
     const separator = entry.lastIndexOf('=');
@@ -183,8 +189,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       completionCostPerMillionUsd: parsed.data.OPENAI_COMPLETION_COST_PER_MILLION_USD,
     },
     server: {
-      host:
-        parsed.data.NOORG_HOST ?? (parsed.data.NODE_ENV === 'production' ? '0.0.0.0' : '127.0.0.1'),
+      host,
       port: parsed.data.NOORG_PORT,
       ...(parsed.data.NOORG_HTTP_AUTH_TOKEN === undefined
         ? {}
