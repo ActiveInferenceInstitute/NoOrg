@@ -84,15 +84,15 @@ See the [documentation index](docs/README.md), [architecture](docs/design/archit
 ## Development commands
 
 `./run.sh` is the single gate entry point; every arm is defined once and CI runs
-the same arms. Hosted GitHub Actions is currently unavailable for the organization,
-so a local `./run.sh all security gnn` run is the evidence for a change (see
-[Local evidence while hosted CI is unavailable](docs/development/gate.md#local-evidence-while-hosted-ci-is-unavailable)). `./run.sh --list` prints the authoritative table, and the
+the same arms on push and pull request. A local `./run.sh all security gnn` run
+adds the security and GNN conformance arms before you push (see
+[Local evidence](docs/development/gate.md#local-evidence)). `./run.sh --list` prints the authoritative table, and the
 [validation gate](docs/development/gate.md) documents each arm.
 
 ```bash
 ./run.sh            # fast arm: types, lint, format, unit tests, docs
 ./run.sh all        # ordinary gate (the same set as npm run validate)
-./run.sh all security gnn  # local evidence while hosted CI is unavailable
+./run.sh all security gnn  # add the security and GNN conformance arms
 ./run.sh test:full  # one arm; ./run.sh --list shows them all
 ./run.sh manuscript # evidence, figures, hydration, render check
 ./run.sh report     # refresh docs/_generated/gate-timings.md
