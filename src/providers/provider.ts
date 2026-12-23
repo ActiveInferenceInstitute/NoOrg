@@ -248,16 +248,8 @@ export class OpenAIProvider implements LLMProvider {
         },
         controller.signal
       );
-      if (response.refusal)
-        throw new NoOrgError('PROVIDER_REFUSED', 'OpenAI refused the structured request', false);
-      const parsed = schema.safeParse(response.parsed);
-      if (!parsed.success)
-        throw new NoOrgError(
-          'PROVIDER_INVALID_OUTPUT',
-          'OpenAI returned a result that failed schema validation',
-          false,
-          parsed.error.issues
-        );
+      // Billed tokens are consumed even when the response is refused or fails
+      // validation, so account for them before either failure path is taken.
       const promptTokens = response.usage?.prompt_tokens ?? 0;
       const completionTokens = response.usage?.completion_tokens ?? 0;
       const metadata: UsageMetadata = {
@@ -274,6 +266,16 @@ export class OpenAIProvider implements LLMProvider {
         totalTokens: this.usageTotals.totalTokens + metadata.totalTokens,
         costUsd: this.usageTotals.costUsd + metadata.costUsd,
       };
+      if (response.refusal)
+        throw new NoOrgError('PROVIDER_REFUSED', 'OpenAI refused the structured request', false);
+      const parsed = schema.safeParse(response.parsed);
+      if (!parsed.success)
+        throw new NoOrgError(
+          'PROVIDER_INVALID_OUTPUT',
+          'OpenAI returned a result that failed schema validation',
+          false,
+          parsed.error.issues
+        );
       return {
         data: parsed.data,
         provider: this.kind,
