@@ -269,6 +269,7 @@ export class TaskRepository {
         completedAt: _completedAt,
         result: _result,
         nextAttemptAt: _nextAttemptAt,
+        error: _error,
         ...restartable
       } = task;
       return {
