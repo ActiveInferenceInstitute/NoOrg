@@ -80,6 +80,22 @@ describe('EventBus', () => {
     expect(settled).toBe(true);
   });
 
+  it('bounds close when a timed-out handler never settles', async () => {
+    const bus = new EventBus({ handlerTimeoutMs: 5, closeTimeoutMs: 20 });
+    bus.subscribe('stuck', () => new Promise<void>(() => undefined));
+    await expect(
+      bus.publish({
+        type: 'stuck',
+        id: 'event-stuck',
+        timestamp: new Date().toISOString(),
+        payload: {},
+      })
+    ).rejects.toThrow('deadline');
+    const started = Date.now();
+    await bus.close();
+    expect(Date.now() - started).toBeLessThan(1000);
+  });
+
   it('rejects invalid limits and operations after close', async () => {
     expect(() => new EventBus({ historyLimit: 0 })).toThrow('limits must be positive');
     expect(() => new EventBus({ handlerTimeoutMs: 0 })).toThrow('limits must be positive');

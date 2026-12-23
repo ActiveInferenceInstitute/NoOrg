@@ -21,6 +21,7 @@ type Handler = (event: RuntimeEvent) => Promise<void> | void;
 export interface EventBusOptions {
   readonly historyLimit?: number;
   readonly handlerTimeoutMs?: number;
+  readonly closeTimeoutMs?: number;
 }
 
 export class EventBus {
@@ -31,13 +32,15 @@ export class EventBus {
   private readonly backgroundHandlers = new Set<Promise<void>>();
   private readonly historyLimit: number;
   private readonly handlerTimeoutMs: number;
+  private readonly closeTimeoutMs: number;
   private closed = false;
 
   public constructor(options: number | EventBusOptions = {}) {
     const normalized = typeof options === 'number' ? { historyLimit: options } : options;
     this.historyLimit = normalized.historyLimit ?? 1000;
     this.handlerTimeoutMs = normalized.handlerTimeoutMs ?? 30000;
-    if (this.historyLimit < 1 || this.handlerTimeoutMs < 1)
+    this.closeTimeoutMs = normalized.closeTimeoutMs ?? 30000;
+    if (this.historyLimit < 1 || this.handlerTimeoutMs < 1 || this.closeTimeoutMs < 1)
       throw new NoOrgError('INVALID_EVENT_BUS_LIMITS', 'Event bus limits must be positive');
   }
 
@@ -72,9 +75,21 @@ export class EventBus {
   public async close(): Promise<void> {
     if (this.closed) return;
     this.closed = true;
-    while (this.inFlight.size > 0 || this.backgroundHandlers.size > 0) {
-      await Promise.allSettled([...this.inFlight, ...this.backgroundHandlers]);
+    while (this.inFlight.size > 0) {
+      await Promise.allSettled([...this.inFlight]);
     }
+    // A handler that passed its deadline may never settle. Wait for the ones
+    // that do, but never block shutdown past the configured close timeout.
+    if (this.backgroundHandlers.size > 0) {
+      let timer: NodeJS.Timeout | undefined;
+      const deadline = new Promise<void>(resolve => {
+        timer = setTimeout(resolve, this.closeTimeoutMs);
+        timer.unref?.();
+      });
+      await Promise.race([Promise.allSettled([...this.backgroundHandlers]), deadline]);
+      if (timer) clearTimeout(timer);
+    }
+    this.backgroundHandlers.clear();
     this.handlers.clear();
   }
 
