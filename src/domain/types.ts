@@ -380,12 +380,6 @@ export interface CompletionResponse<T> {
   readonly requestId?: string;
 }
 
-export interface RuntimeState {
-  readonly schemaVersion: 2;
-  readonly revision: number;
-  readonly state: Readonly<Record<string, JsonValue>>;
-}
-
 export const runtimeStateSchema = z
   .object({
     schemaVersion: z.literal(2),

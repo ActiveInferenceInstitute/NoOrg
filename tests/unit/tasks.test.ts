@@ -150,6 +150,9 @@ describe('TaskRepository', () => {
     });
     expect(retried.status).toBe('queued');
     expect(retried.nextAttemptAt).toBeDefined();
+    const restarted = await repository.start(child.id, 'analysis');
+    expect(restarted.status).toBe('running');
+    expect(restarted.error).toBeUndefined();
     await expect(
       repository.create({
         name: 'Missing dependency',
