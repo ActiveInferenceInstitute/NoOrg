@@ -130,6 +130,42 @@ describe('OpenAIProvider transport boundary', () => {
     expect(invalidCalls).toBe(1);
   });
 
+  it('accounts for billed tokens on refused and invalid responses', async () => {
+    const usage = { prompt_tokens: 4, completion_tokens: 3, total_tokens: 7 };
+    const refusal = new OpenAIProvider({
+      ...options,
+      transport: {
+        complete: async () => ({
+          id: 'refused-usage',
+          model: 'test-model',
+          parsed: null,
+          refusal: 'policy',
+          usage,
+        }),
+      },
+    });
+    await expect(
+      refusal.complete({ operation: 'refused-usage', input: null }, z.object({ ok: z.boolean() }))
+    ).rejects.toThrow('refused');
+    expect(refusal.getUsage().totalTokens).toBe(7);
+
+    const invalid = new OpenAIProvider({
+      ...options,
+      transport: {
+        complete: async () => ({
+          id: 'invalid-usage',
+          model: 'test-model',
+          parsed: { ok: 'nope' },
+          usage,
+        }),
+      },
+    });
+    await expect(
+      invalid.complete({ operation: 'invalid-usage', input: null }, z.object({ ok: z.boolean() }))
+    ).rejects.toThrow('schema validation');
+    expect(invalid.getUsage().totalTokens).toBe(7);
+  });
+
   it('refuses an already-aborted request before invoking transport', async () => {
     let calls = 0;
     const provider = new OpenAIProvider({
