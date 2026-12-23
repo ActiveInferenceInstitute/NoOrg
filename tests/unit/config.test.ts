@@ -32,6 +32,16 @@ describe('configuration', () => {
     ).toThrow('outside source');
   });
 
+  it('rejects a port outside the TCP range', () => {
+    expect(() =>
+      loadConfig({
+        NODE_ENV: 'test',
+        NOORG_LLM_PROVIDER: 'local',
+        NOORG_PORT: '70000',
+      })
+    ).toThrow('at most 65535');
+  });
+
   it('parses booleans without accepting arbitrary text', () => {
     expect(() =>
       loadConfig({
