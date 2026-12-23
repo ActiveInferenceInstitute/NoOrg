@@ -80,17 +80,16 @@ needs a Docker daemon, the manuscript arm needs Pandoc, Pandoc-crossref,
 XeLaTeX, `pdftotext`, and a headless browser, and the security and gnn arms
 need the npm registry and GitHub respectively.
 
-## Local evidence while hosted CI is unavailable
+## Local evidence
 
-Hosted GitHub Actions is currently unavailable for the ActiveInferenceInstitute
-organization, so the CI jobs below do not run on push or pull request. Until it
-returns, the evidence for a change is a local run of
+Hosted GitHub Actions runs the CI jobs below on push and pull request. A local
+run of the same arms provides evidence before you push:
 
 ```bash
 ./run.sh all security gnn
 ```
 
-plus `./run.sh manuscript` and `./run.sh container` when a change touches the
+Add `./run.sh manuscript` and `./run.sh container` when a change touches the
 manuscript or the container and the host has their toolchains. Record which
 arms ran in the pull request description.
 
