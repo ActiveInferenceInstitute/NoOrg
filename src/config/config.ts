@@ -76,7 +76,7 @@ const rawSchema = z.object({
   OPENAI_PROMPT_COST_PER_MILLION_USD: z.coerce.number().finite().min(0).default(0),
   OPENAI_COMPLETION_COST_PER_MILLION_USD: z.coerce.number().finite().min(0).default(0),
   NOORG_HOST: blankOptional(z.string().trim().min(1)),
-  NOORG_PORT: integer('NOORG_PORT', 3000, 1),
+  NOORG_PORT: integer('NOORG_PORT', 3000, 1, 65535),
   NOORG_HTTP_AUTH_TOKEN: blankOptional(z.string().trim().min(1)),
   NOORG_HTTP_MAX_BODY_BYTES: integer('NOORG_HTTP_MAX_BODY_BYTES', 1_048_576, 1024),
   NOORG_STATE_PATH: z.string().trim().min(1).default('data/state.json'),
