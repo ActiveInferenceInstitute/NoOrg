@@ -67,8 +67,8 @@ describe('Complete internal queue traversal', () => {
             maxAttempts: 2,
             retryBackoffMs: 60_000,
           });
-          await repository.start(task.id, 'analysis');
-          await repository.fail(task.id, {
+          const claim = await repository.start(task.id, 'analysis');
+          await repository.fail(claim, {
             code: 'TRANSIENT',
             message: 'Wait for retry',
             retryable: true,

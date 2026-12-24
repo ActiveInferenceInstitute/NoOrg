@@ -1,3 +1,4 @@
+import { once } from 'node:events';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -9,11 +10,13 @@ import { delay, SystemClock } from '../../src/domain/clock';
 import { NoOrgError } from '../../src/domain/errors';
 import {
   runtimeStateSchema,
+  taskRecordSchema,
   type AgentResult,
   type AgentTask,
   type TaskRecord,
 } from '../../src/domain/types';
 import { EventBus } from '../../src/events/event-bus';
+import { createHttpServer } from '../../src/http/server';
 import { MemoryLogger } from '../../src/logging/logger';
 import { Metrics } from '../../src/metrics/metrics';
 import { GovernedProvider } from '../../src/providers/governed-provider';
@@ -121,6 +124,50 @@ const request = {
 };
 
 describe('Coordinator durable task/lease admission', () => {
+  it('reports interrupted attempts through the task API after a successful retry', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'noorg-interruption-api-'));
+    const state = new FileStateStore(join(directory, 'state.json'));
+    const repository = new TaskRepository(state, new SystemClock());
+    const agent = new EffectAgent();
+    const { coordinator } = commitRuntime(state, repository, agent);
+    const server = createHttpServer({ coordinator, metricsEnabled: false });
+    try {
+      await state.load();
+      const task = await repository.create({ ...request, maxAttempts: 3 });
+      await repository.start(task.id, 'effect');
+      await repository.load();
+      await repository.recoverInterruptedTasks();
+      await repository.start(task.id, 'effect');
+
+      await coordinator.start();
+      await waitFor(() => coordinator.getTask(task.id)?.status === 'completed');
+      const listening = once(server, 'listening');
+      server.listen(0, '127.0.0.1');
+      await listening;
+      const address = server.address();
+      if (address === null || typeof address === 'string')
+        throw new Error('HTTP fixture did not bind');
+      const response = await fetch(`http://127.0.0.1:${address.port}/v1/tasks/${task.id}`);
+      expect(response.status).toBe(200);
+      const completed = taskRecordSchema.parse(await response.json());
+      expect(completed).toMatchObject({
+        status: 'completed',
+        attempt: 3,
+        interruption: { attempts: [1, 2], externalEffects: 'unknown' },
+      });
+      expect(completed.error).toBeUndefined();
+      expect(agent.effects).toBe(1);
+    } finally {
+      if (server.listening) {
+        const closed = once(server, 'close');
+        server.close();
+        await closed;
+      }
+      await coordinator.shutdown();
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
   it('keeps a pending start invisible and releases the real reservation when it fails before a queued cancellation/shutdown', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'noorg-dispatch-commit-'));
     const file = join(directory, 'state.json');

@@ -34,9 +34,9 @@ describe('TaskRepository', () => {
       description: 'Validate result',
       input: 'x',
     });
-    await repository.start(task.id, 'analysis');
+    const claim = await repository.start(task.id, 'analysis');
     await expect(
-      repository.complete(task.id, { data: undefined as never, summary: 'bad' })
+      repository.complete(claim, { data: undefined as never, summary: 'bad' })
     ).rejects.toThrow();
   });
 
@@ -142,8 +142,8 @@ describe('TaskRepository', () => {
     expect(repository.list(undefined, { agentId: 'analysis' })).toEqual([
       expect.objectContaining({ id: parent.id }),
     ]);
-    await repository.start(child.id, 'analysis');
-    const retried = await repository.fail(child.id, {
+    const claim = await repository.start(child.id, 'analysis');
+    const retried = await repository.fail(claim, {
       code: 'TRANSIENT',
       message: 'Retry this task',
       retryable: true,
@@ -196,22 +196,22 @@ describe('TaskRepository', () => {
       })
     ).rejects.toMatchObject({ code: 'TASK_WORKFLOW_DEPTH_EXCEEDED' });
 
-    await repository.start(parent.id, 'analysis');
+    const firstClaim = await repository.start(parent.id, 'analysis');
     await repository.recordUsage(parent.id, {
       promptTokens: 2,
       completionTokens: 3,
       totalTokens: 5,
       costUsd: 0.01,
     });
-    const retried = await repository.fail(parent.id, {
+    const retried = await repository.fail(firstClaim, {
       code: 'TRANSIENT',
       message: 'Retry with usage',
       retryable: true,
     });
     expect(retried.usage?.totalTokens).toBe(5);
-    await repository.start(parent.id, 'analysis');
+    const retryClaim = await repository.start(parent.id, 'analysis');
     const completed = await repository.completeWithUsage(
-      parent.id,
+      retryClaim,
       {
         data: null,
         summary: 'done',

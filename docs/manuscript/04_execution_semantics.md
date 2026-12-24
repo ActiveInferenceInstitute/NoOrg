@@ -18,7 +18,9 @@ F & \text{otherwise.}
 \end{cases}
 $$ {#eq:timeout-retry}
 
-The startup recovery rule treats persisted running records as interrupted. A record is requeued when its attempt budget permits; otherwise it is failed with a structured interruption error. Recovery is explicit, so a process restart cannot turn an unfinished execution into an unqualified success. Shutdown is bounded; if an agent ignores cancellation, the runtime records an incomplete-drain failure rather than claiming that the process safely drained all work.
+Startup recovery treats an attempt as interrupted only if it was running in the loaded repository snapshot and that same attempt is still running when recovery commits. A record is requeued when its attempt budget permits; otherwise it is failed with a structured interruption error. Task records persist and expose `interruption.attempts` and `interruption.externalEffects: "unknown"` in the task API, even after a successful retry. An agent may have acted before saving a result, and a retry may repeat that effect.
+
+A locally committed result stays completed, even if the worker stopped before acknowledging the commit. Results and failures from an earlier attempt cannot settle a later one. Recovery does not automatically clear an ambiguous state-file guard. Shutdown is bounded; if an agent ignores cancellation, the runtime records an incomplete-drain failure rather than claiming that the process safely drained all work.
 
 ## Event delivery
 

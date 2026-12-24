@@ -187,6 +187,10 @@ export interface TaskRecord {
   readonly completedAt?: string;
   readonly result?: AgentResult<JsonValue>;
   readonly error?: TaskError;
+  readonly interruption?: {
+    readonly attempts: readonly number[];
+    readonly externalEffects: 'unknown';
+  };
   readonly usage?: UsageMetadata;
 }
 
@@ -244,6 +248,13 @@ export const taskRecordSchema = z
     completedAt: z.string().datetime().optional(),
     result: agentResultSchema.optional(),
     error: taskErrorSchema.optional(),
+    interruption: z
+      .object({
+        attempts: z.array(z.number().int().positive()).nonempty(),
+        externalEffects: z.literal('unknown'),
+      })
+      .strict()
+      .optional(),
     usage: usageMetadataSchema.optional(),
   })
   .strict()

@@ -118,15 +118,14 @@ describe('TaskRepository durable publication', () => {
       const repository = new TaskRepository(state, new SystemClock());
       await repository.load();
       const task = await repository.create(request);
-      await repository.start(task.id, 'analysis');
-      const running = repository.get(task.id);
+      const running = await repository.start(task.id, 'analysis');
       boundary.failNext('write');
       await expect(repository.cancel(task.id)).rejects.toBe(boundary.error);
       expect(repository.get(task.id)).toEqual(running);
       boundary.failNext('sync');
       await expect(
         repository.completeWithUsage(
-          task.id,
+          running,
           { data: { rejected: true }, summary: 'Not committed' },
           five
         )
@@ -136,7 +135,7 @@ describe('TaskRepository durable publication', () => {
       await expect(repository.recordUsage(task.id, five)).rejects.toBe(boundary.error);
       expect(repository.get(task.id)?.usage).toBeUndefined();
       const completed = await repository.completeWithUsage(
-        task.id,
+        running,
         { data: { accepted: true }, summary: 'Committed' },
         two
       );
@@ -201,6 +200,89 @@ describe('TaskRepository durable publication', () => {
       await rm(directory, { recursive: true, force: true });
     }
   });
+
+  it.each(['queued', 'running'] as const)(
+    'does not interrupt a newer attempt when the startup snapshot was %s',
+    async snapshotStatus => {
+      const directory = await mkdtemp(join(tmpdir(), 'noorg-recovery-snapshot-'));
+      const state = new FileStateStore(join(directory, 'state.json'));
+      const clock = new SystemClock();
+      const first = new TaskRepository(state, clock);
+      const second = new TaskRepository(state, clock);
+      try {
+        await state.load();
+        const task = await first.create(request);
+        await first.start(task.id, 'analysis');
+        await first.load();
+        if (snapshotStatus === 'running') await second.load();
+        await first.recoverInterruptedTasks();
+        if (snapshotStatus === 'queued') await second.load();
+
+        const claim = await first.start(task.id, 'analysis');
+        const liveRevision = state.revision();
+        expect(await second.recoverInterruptedTasks()).toEqual([]);
+        expect(state.revision()).toBe(liveRevision);
+        const result = { data: { accepted: true }, summary: 'Final attempt committed' };
+        expect(await first.complete(claim, result)).toMatchObject({
+          status: 'completed',
+          attempt: 2,
+          result,
+        });
+      } finally {
+        await state.close();
+        await rm(directory, { recursive: true, force: true });
+      }
+    }
+  );
+
+  it('rejects prior-attempt writes and a competing completion from a stale snapshot', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'noorg-stale-attempt-'));
+    const file = join(directory, 'state.json');
+    const state = new FileStateStore(file);
+    const clock = new SystemClock();
+    const stale = new TaskRepository(state, clock);
+    const replacement = new TaskRepository(state, clock);
+    const staleResult = { data: { accepted: false }, summary: 'Stale result' };
+    try {
+      await state.load();
+      const task = await stale.create(request);
+      const oldClaim = await stale.start(task.id, 'analysis');
+      await replacement.load();
+      await state.set('unrelated-state', true);
+      await replacement.recoverInterruptedTasks();
+      const newClaim = await replacement.start(task.id, 'analysis');
+      expect(newClaim.attempt).toBe(2);
+      const runningRevision = state.revision();
+      await expect(stale.complete(oldClaim, staleResult)).rejects.toMatchObject({
+        code: 'TASK_ATTEMPT_STALE',
+      });
+      await expect(
+        stale.fail(oldClaim, { code: 'STALE_FAILURE', message: 'Old failure', retryable: false })
+      ).rejects.toMatchObject({ code: 'TASK_ATTEMPT_STALE' });
+      expect(state.revision()).toBe(runningRevision);
+
+      // Both repositories now see attempt 2 running; only the first completion can commit.
+      await stale.load();
+      const completed = await replacement.completeWithUsage(
+        newClaim,
+        { data: { accepted: true }, summary: 'Recovered result' },
+        two
+      );
+      const completedRevision = state.revision();
+      await expect(stale.completeWithUsage(newClaim, staleResult, five)).rejects.toMatchObject({
+        code: 'INVALID_TASK_TRANSITION',
+      });
+      expect(await stale.recoverInterruptedTasks()).toEqual([]);
+      expect(runtimeStateSchema.parse(JSON.parse(await readFile(file, 'utf8')))).toMatchObject({
+        revision: completedRevision,
+        state: { tasks: [completed] },
+      });
+    } finally {
+      await state.close();
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
   it('does not publish a partially admitted persisted collection when relationship validation fails', async () => {
     const state = new MemoryStateStore();
     try {

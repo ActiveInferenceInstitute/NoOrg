@@ -416,7 +416,7 @@ export class Coordinator implements TaskScheduler {
       timer = setTimeout(() => {
         timedOut = true;
         controller.abort();
-        timeoutTransition = this.recordFailureTransition(task.id, {
+        timeoutTransition = this.recordFailureTransition(task, {
           code: 'TASK_TIMEOUT',
           message: `Operation exceeded ${timeoutMs}ms`,
           retryable: true,
@@ -433,9 +433,13 @@ export class Coordinator implements TaskScheduler {
         clearTimeout(timer);
       }
       const current = this.repository.get(task.id);
-      if (this.status === 'running' && current?.status === 'running') {
+      if (
+        this.status === 'running' &&
+        current?.status === 'running' &&
+        current.attempt === task.attempt
+      ) {
         const completed = await this.commitProviderUsage(task.id, usage =>
-          this.repository.completeWithUsage(task.id, agent.validateResult(result), usage)
+          this.repository.completeWithUsage(task, agent.validateResult(result), usage)
         );
         this.dependencies.metrics.increment('tasks_completed');
         this.dependencies.metrics.observe(
@@ -454,13 +458,13 @@ export class Coordinator implements TaskScheduler {
       } else {
         await this.recordProviderUsage(task.id);
         const current = this.repository.get(task.id);
-        if (current?.status === 'running') {
+        if (current?.status === 'running' && current.attempt === task.attempt) {
           if (controller.signal.aborted) {
             const cancelled = await this.repository.cancel(task.id);
             this.dependencies.metrics.increment('tasks_cancelled');
             await this.publishSafely('task.cancelled', cancelled);
           } else {
-            await this.recordFailureTransition(task.id, toTaskError(error));
+            await this.recordFailureTransition(task, toTaskError(error));
           }
         } else if (!controller.signal.aborted) {
           this.recordFailure(error);
@@ -472,10 +476,10 @@ export class Coordinator implements TaskScheduler {
     }
   }
 
-  private async recordFailureTransition(id: string, error: TaskError): Promise<void> {
-    const current = this.repository.get(id);
-    if (current?.status !== 'running') return;
-    const failed = await this.repository.fail(id, error);
+  private async recordFailureTransition(task: TaskRecord, error: TaskError): Promise<void> {
+    const current = this.repository.get(task.id);
+    if (current?.status !== 'running' || current.attempt !== task.attempt) return;
+    const failed = await this.repository.fail(task, error);
     this.dependencies.metrics.increment(
       failed.status === 'queued' ? 'tasks_retried' : 'tasks_failed'
     );

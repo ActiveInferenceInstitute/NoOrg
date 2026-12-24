@@ -4,8 +4,10 @@ import { lstat, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { z } from 'zod';
-import { runtimeStateSchema } from '../../src/domain/types';
+import { SystemClock } from '../../src/domain/clock';
+import { runtimeStateSchema, taskRecordSchema } from '../../src/domain/types';
 import { FileStateStore } from '../../src/state/state-store';
+import { TaskRepository } from '../../src/tasks/task-repository';
 import { StateBoundary } from '../fixtures/state-boundary';
 
 const messageSchema = z.object({
@@ -26,7 +28,10 @@ async function nextMessage(child: ChildProcess): Promise<z.infer<typeof messageS
   return messageSchema.parse(message);
 }
 
-function contender(file: string, mode: 'pause-stale-read' | 'writer'): LockChild {
+function contender(
+  file: string,
+  mode: 'pause-stale-read' | 'writer' | 'task-before-commit' | 'task-after-commit' | 'task-resume'
+): LockChild {
   const child = fork(require.resolve('../fixtures/state-lock-worker'), [file, mode], {
     execPath: process.execPath,
     execArgv: ['--import', require.resolve('tsx')],
@@ -183,6 +188,96 @@ describe('Physical state lock ownership', () => {
         await rm(directory, { recursive: true, force: true });
       }
     }
+  );
+});
+
+describe('Interrupted local task result commits', () => {
+  it.each(['task-before-commit', 'task-after-commit'] as const)(
+    'reopens with one owner and only retries an uncommitted result (%s)',
+    async mode => {
+      const directory = await mkdtemp(join(tmpdir(), 'noorg-task-worker-loss-'));
+      const file = join(directory, 'state.json');
+      const lock = `${file}.lock`;
+      const children: LockChild[] = [];
+      const reopened = new FileStateStore(file);
+      try {
+        const interrupted = contender(file, mode);
+        children.push(interrupted);
+        expect(await interrupted.initial).toEqual({ type: 'task-boundary' });
+        interrupted.process.kill('SIGKILL');
+        expect(await interrupted.exited).toBeNull();
+        expect(interrupted.process.signalCode).toBe('SIGKILL');
+
+        const atBoundary = runtimeStateSchema.parse(JSON.parse(await readFile(file, 'utf8')));
+        const [original] = z.tuple([taskRecordSchema]).parse(atBoundary.state.tasks);
+        const beforeCommit = mode === 'task-before-commit';
+        expect(original.status).toBe(beforeCommit ? 'running' : 'completed');
+        expect(original.attempt).toBe(1);
+        if (beforeCommit) expect(original.result).toBeUndefined();
+
+        // Test-owned recovery preserves the dead owner's evidence; a guard is never auto-reclaimed.
+        await rename(lock, `${lock}.reviewed`);
+        await expect(reopened.load()).rejects.toMatchObject({ code: 'STATE_LOCKED' });
+        await rename(`${lock}.guard`, `${lock}.guard.reviewed`);
+
+        const a = contender(file, 'task-resume');
+        const b = contender(file, 'task-resume');
+        children.push(a, b);
+        const [replyA, replyB] = await Promise.all([a.initial, b.initial]);
+        const [winner, accepted, loser, rejected] =
+          replyA.type === 'task-settled'
+            ? ([a, replyA, b, replyB] as const)
+            : ([b, replyB, a, replyA] as const);
+        expect(rejected).toEqual({ type: 'rejected', code: 'STATE_LOCKED' });
+        expect(await loser.exited).toBe(0);
+        expect(accepted).toEqual({
+          type: 'task-settled',
+          value: beforeCommit
+            ? [
+                expect.objectContaining({
+                  id: original.id,
+                  status: 'queued',
+                  attempt: 1,
+                  error: expect.objectContaining({
+                    code: 'TASK_INTERRUPTED',
+                    retryable: true,
+                    details: { externalEffects: 'unknown' },
+                  }),
+                }),
+              ]
+            : [],
+        });
+        winner.process.send({ type: 'close' });
+        expect(await winner.exited).toBe(0);
+
+        await reopened.load();
+        const repository = new TaskRepository(reopened, new SystemClock());
+        await repository.load();
+        const [completed] = z.tuple([taskRecordSchema]).parse(reopened.get('tasks'));
+        expect(completed).toMatchObject({
+          id: original.id,
+          status: 'completed',
+          attempt: beforeCommit ? 2 : 1,
+          result: { data: { wordCount: 3, sentenceCount: 1 } },
+        });
+        expect(reopened.revision()).toBe(atBoundary.revision + (beforeCommit ? 3 : 0));
+        if (beforeCommit) {
+          expect(completed.interruption).toEqual({ attempts: [1], externalEffects: 'unknown' });
+          expect(completed.error).toBeUndefined();
+        } else {
+          expect(completed).toEqual(original);
+        }
+        await expect(repository.start(original.id, 'analysis')).rejects.toMatchObject({
+          code: 'INVALID_TASK_TRANSITION',
+        });
+        expect(repository.list()).toEqual([completed]);
+      } finally {
+        await stopChildren(children);
+        await reopened.close();
+        await rm(directory, { recursive: true, force: true });
+      }
+    },
+    15_000
   );
 });
 

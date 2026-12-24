@@ -51,8 +51,12 @@ function copy<T>(value: T): T {
   return structuredClone(value);
 }
 
+type TaskClaim = Pick<TaskRecord, 'id' | 'attempt'>;
+
 export class TaskRepository {
   private tasks = new Map<string, TaskRecord>();
+  private tasksRevision: number | undefined;
+  private readonly recoverableAttempts = new Map<string, number>();
   private mutation = Promise.resolve();
 
   public constructor(
@@ -68,47 +72,39 @@ export class TaskRepository {
 
   public async load(): Promise<void> {
     await this.serialize(async () => {
-      const persisted = this.state.get<JsonValue>('tasks');
-      if (persisted === undefined) return;
-      const parsed = taskListSchema.safeParse(persisted);
-      if (!parsed.success)
-        throw new NoOrgError(
-          'TASK_STATE_INVALID',
-          'Persisted task records do not match the task schema'
-        );
-      const candidate = new Map(parsed.data.map(task => [task.id, copy(task) as TaskRecord]));
-      for (const task of candidate.values()) {
-        if (task.parentTaskId !== undefined && !candidate.has(task.parentTaskId))
-          throw new NoOrgError('TASK_PARENT_NOT_FOUND', 'Persisted task parent was not found');
-        if (task.dependencyIds.some(dependencyId => !candidate.has(dependencyId)))
-          throw new NoOrgError(
-            'TASK_DEPENDENCY_NOT_FOUND',
-            'Persisted task dependency was not found'
-          );
+      this.tasks = this.readTasks(this.state.get('tasks'));
+      this.tasksRevision = this.state.revision();
+      this.recoverableAttempts.clear();
+      for (const task of this.tasks.values()) {
+        if (task.status === 'running') this.recoverableAttempts.set(task.id, task.attempt);
       }
-      if (this.hasDependencyCycle(candidate) || this.hasParentCycle(candidate))
-        throw new NoOrgError('TASK_DEPENDENCY_CYCLE', 'Persisted tasks contain a dependency cycle');
-      this.tasks = candidate;
     });
   }
 
   public async recoverInterruptedTasks(): Promise<TaskRecord[]> {
     const recovered: TaskRecord[] = [];
     await this.enqueue(candidate => {
-      for (const task of candidate.values()) {
-        if (task.status !== 'running') continue;
+      // A refreshed candidate may include attempts started after this repository loaded.
+      for (const [id, attempt] of this.recoverableAttempts) {
+        const task = candidate.get(id);
+        if (task?.status !== 'running' || task.attempt !== attempt) continue;
         const now = this.clock.now().toISOString();
-        const retryable = task.attempt < task.maxAttempts;
+        const retryable = attempt < task.maxAttempts;
         const error: TaskError = {
           code: 'TASK_INTERRUPTED',
-          message: 'Task was running when the coordinator last stopped',
+          message: 'No result was committed before interruption; external effects are unknown',
           retryable,
+          details: { externalEffects: 'unknown' },
+        };
+        const interruption = {
+          attempts: [...(task.interruption?.attempts ?? []), attempt],
+          externalEffects: 'unknown' as const,
         };
         const { startedAt: _startedAt, ...restartable } = task;
         const next: TaskRecord = retryable
-          ? { ...restartable, status: 'queued', error, updatedAt: now }
-          : { ...task, status: 'failed', error, completedAt: now, updatedAt: now };
-        candidate.set(task.id, next);
+          ? { ...restartable, status: 'queued', error, interruption, updatedAt: now }
+          : { ...task, status: 'failed', error, interruption, completedAt: now, updatedAt: now };
+        candidate.set(id, next);
         recovered.push(copy(next));
       }
       return recovered.length > 0;
@@ -282,12 +278,12 @@ export class TaskRepository {
     });
   }
 
-  public async complete(id: string, result: AgentResult): Promise<TaskRecord> {
-    return this.completeWithUsage(id, result);
+  public async complete(claim: TaskClaim, result: AgentResult): Promise<TaskRecord> {
+    return this.completeWithUsage(claim, result);
   }
 
   public async completeWithUsage(
-    id: string,
+    claim: TaskClaim,
     result: AgentResult,
     usage?: UsageMetadata
   ): Promise<TaskRecord> {
@@ -299,7 +295,7 @@ export class TaskRepository {
       'TASK_RESULT_TOO_LARGE',
       `Task result exceeds the configured ${this.limits.maxResultBytes ?? 1_048_576} byte limit`
     );
-    return this.transition(id, task => {
+    return this.transitionClaim(claim, task => {
       assertCondition(
         task.status === 'running',
         'INVALID_TASK_TRANSITION',
@@ -331,9 +327,9 @@ export class TaskRepository {
     });
   }
 
-  public async fail(id: string, error: TaskError): Promise<TaskRecord> {
+  public async fail(claim: TaskClaim, error: TaskError): Promise<TaskRecord> {
     const validatedError = taskErrorSchema.parse(error) as TaskError;
-    return this.transition(id, task => {
+    return this.transitionClaim(claim, task => {
       assertCondition(
         task.status === 'running',
         'INVALID_TASK_TRANSITION',
@@ -408,6 +404,20 @@ export class TaskRepository {
     await this.serialize(() => this.state.flush());
   }
 
+  private transitionClaim(
+    { id, attempt }: TaskClaim,
+    update: (task: TaskRecord) => TaskRecord
+  ): Promise<TaskRecord> {
+    return this.transition(id, task => {
+      assertCondition(
+        task.attempt === attempt,
+        'TASK_ATTEMPT_STALE',
+        'Task execution does not match the current attempt'
+      );
+      return update(task);
+    });
+  }
+
   private async transition(
     id: string,
     update: (task: TaskRecord) => TaskRecord
@@ -431,11 +441,43 @@ export class TaskRepository {
           'STATE_STORE_UNAVAILABLE',
           'Task mutations require an open state store'
         );
-      const candidate = new Map(this.tasks);
-      if (operation(candidate) === false) return;
-      await this.state.set('tasks', [...candidate.values()] as unknown as JsonValue);
+      let candidate!: Map<string, TaskRecord>;
+      let candidateRevision!: number;
+      await this.state.update('tasks', current => {
+        // The store serializes this check with publication, including writes from other repositories.
+        candidateRevision = this.state.revision();
+        candidate =
+          this.tasksRevision === candidateRevision ? new Map(this.tasks) : this.readTasks(current);
+        if (operation(candidate) === false) return undefined;
+        candidateRevision += 1;
+        return [...candidate.values()] as unknown as JsonValue;
+      });
       this.tasks = candidate;
+      this.tasksRevision = candidateRevision;
     });
+  }
+
+  private readTasks(persisted: JsonValue | undefined): Map<string, TaskRecord> {
+    if (persisted === undefined) return new Map();
+    const parsed = taskListSchema.safeParse(persisted);
+    if (!parsed.success)
+      throw new NoOrgError(
+        'TASK_STATE_INVALID',
+        'Persisted task records do not match the task schema'
+      );
+    const tasks = new Map(parsed.data.map(task => [task.id, task as TaskRecord]));
+    for (const task of tasks.values()) {
+      if (task.parentTaskId !== undefined && !tasks.has(task.parentTaskId))
+        throw new NoOrgError('TASK_PARENT_NOT_FOUND', 'Persisted task parent was not found');
+      if (task.dependencyIds.some(dependencyId => !tasks.has(dependencyId)))
+        throw new NoOrgError(
+          'TASK_DEPENDENCY_NOT_FOUND',
+          'Persisted task dependency was not found'
+        );
+    }
+    if (this.hasDependencyCycle(tasks) || this.hasParentCycle(tasks))
+      throw new NoOrgError('TASK_DEPENDENCY_CYCLE', 'Persisted tasks contain a dependency cycle');
+    return tasks;
   }
 
   private serialize<T>(operation: () => Promise<T>): Promise<T> {

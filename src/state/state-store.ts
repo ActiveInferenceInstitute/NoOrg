@@ -13,9 +13,15 @@ export interface StateStore {
   isOpen(): boolean;
   get<T extends JsonValue>(key: string): T | undefined;
   snapshot(): Readonly<Record<string, JsonValue>>;
+  /** Each acknowledged set or update advances the revision by one unless the update is skipped. */
   revision(): number;
   set(key: string, value: JsonValue): Promise<void>;
   update<T extends JsonValue>(key: string, updater: (current: T | undefined) => T): Promise<T>;
+  /** Return undefined to leave the value and revision unchanged. */
+  update<T extends JsonValue>(
+    key: string,
+    updater: (current: T | undefined) => T | undefined
+  ): Promise<T | undefined>;
   flush(): Promise<void>;
   close(): Promise<void>;
 }
@@ -265,17 +271,25 @@ export class FileStateStore implements StateStore {
     });
   }
 
-  public async update<T extends JsonValue>(
+  public update<T extends JsonValue>(
     key: string,
     updater: (current: T | undefined) => T
-  ): Promise<T> {
+  ): Promise<T>;
+  public update<T extends JsonValue>(
+    key: string,
+    updater: (current: T | undefined) => T | undefined
+  ): Promise<T | undefined>;
+  public async update<T extends JsonValue>(
+    key: string,
+    updater: (current: T | undefined) => T | undefined
+  ): Promise<T | undefined> {
     this.assertAdmission();
     return this.schedule(async () => {
       this.assertAvailable();
-      const current = this.values.get(key);
-      const next = clone(
-        jsonValueSchema.parse(updater(current === undefined ? undefined : (clone(current) as T)))
-      ) as T;
+      const current = this.values.get(key) as T | undefined;
+      const proposed = updater(current === undefined ? undefined : clone(current));
+      if (proposed === undefined) return undefined;
+      const next = jsonValueSchema.parse(proposed) as T;
       const candidate = new Map(this.values);
       candidate.set(key, next);
       const revision = this.currentRevision + 1;
@@ -644,19 +658,28 @@ export class MemoryStateStore implements StateStore {
     });
   }
 
-  public async update<T extends JsonValue>(
+  public update<T extends JsonValue>(
     key: string,
     updater: (current: T | undefined) => T
-  ): Promise<T> {
-    let nextValue!: T;
+  ): Promise<T>;
+  public update<T extends JsonValue>(
+    key: string,
+    updater: (current: T | undefined) => T | undefined
+  ): Promise<T | undefined>;
+  public async update<T extends JsonValue>(
+    key: string,
+    updater: (current: T | undefined) => T | undefined
+  ): Promise<T | undefined> {
+    let next: T | undefined;
     await this.enqueue(() => {
       const current = this.values.get(key) as T | undefined;
-      nextValue = updater(current === undefined ? undefined : clone(current));
-      jsonValueSchema.parse(nextValue);
-      this.values.set(key, clone(nextValue));
+      const proposed = updater(current === undefined ? undefined : clone(current));
+      if (proposed === undefined) return;
+      next = jsonValueSchema.parse(proposed) as T;
+      this.values.set(key, next);
       this.currentRevision += 1;
     });
-    return clone(nextValue);
+    return next === undefined ? undefined : clone(next);
   }
 
   public async flush(): Promise<void> {
