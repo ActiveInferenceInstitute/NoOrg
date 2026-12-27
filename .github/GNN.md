@@ -28,8 +28,10 @@ It installs that exact revision with `pip` and fails when the installed
    `GNNTypeChecker`.
 2. When the repository has no sketch, the pinned upstream
    `input/gnn_files/basics/static_perception.md` exemplar at the pinned
-   revision, through the same three steps. This repository currently has no
-   sketch, so the job reports `"source": "pinned-exemplar"`.
+   revision, through the same three steps.
+
+The [queue pressure example](../models/queue-pressure.gnn.md) exercises the
+repository path. Expect `"source": "repository"` and `"models": 1` for this tree.
 
 The type checker returns `True` when every file validates, `2` when files are
 invalid or none were found, and `False` on a hard failure. Only `True` passes.
@@ -44,9 +46,8 @@ The job prints a single JSON line with `gnn-version`, `pin-revision`, `models`,
 
 ## Limits
 
-A pass is a pipeline and pin conformance baseline: it proves the pinned parser
-installs, matches its tag, and processes its input. It is not a claim that this
-repository contains a GNN model, and it does not evaluate model quality.
+A pass confirms parser installation, version and conformance for the named
+source. It does not establish model quality or measure scheduler performance.
 
 ## Tooling
 

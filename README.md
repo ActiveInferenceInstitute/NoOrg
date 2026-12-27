@@ -63,6 +63,26 @@ npm run example
 
 The example uses the local provider, executes a real analysis agent, and prints the completed task result.
 
+## Queue pressure experiment
+
+The [GNN model](models/queue-pressure.gnn.md) asks how a delay changes the
+estimated chance of congestion. Starting from a probability of 1/4, one
+delay raises it to 14/17 by Bayes’ rule. In this example, waiting before a
+retry gives the queue more time to drain. These are synthetic assumptions.
+The example does not change the scheduler.
+
+Run `./run.sh gnn` to check the model with the
+[pinned parser](.github/GNN.md). With a survey-capable GNN CLI and the
+corresponding backends installed, run this from the repository root.
+
+```bash
+gnn survey models --frameworks pymdp,jax,numpyro --workers 2 --output-dir ../noorg-queue-survey
+```
+
+Open `report/index.html` under the output directory. Compare filtering
+costs only for matching observations and actions. The transition tensor
+is ordered by next state, previous state and action.
+
 ## Architecture
 
 The composition root creates configuration, state, provider, event bus, metrics, registry, agents, coordinator, and HTTP server. Dependencies are injected into each component, and shutdown disposes them in reverse order.
