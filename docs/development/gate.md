@@ -25,6 +25,11 @@ with dependency scripts disabled. The committed lock supplies Parcel Watcher
 and esbuild's platform prebuilds. Add `-- --offline` after the command for a
 warm npm cache.
 
+The build and type check use the native TypeScript 7 compiler through the
+`typescript-native` npm alias. Jest and ESLint still use the JavaScript API
+from TypeScript 5.8. Use `npm run build` and `npm run type-check` so the
+compiler version is explicit even when both packages provide a `tsc` binary.
+
 Use the wrapper for all installs. A direct `npm ci` in the project also skips
 dependency scripts through [`.npmrc`](../../.npmrc), but omits the inventory
 check.

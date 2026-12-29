@@ -1,6 +1,6 @@
 # NoOrg engineering guide
 
-NoOrg is a TypeScript 5.8+ application targeting Node.js 22+. The source of truth is `src/`; generated output is never edited or committed.
+NoOrg targets Node.js 22 and 24. Use the TypeScript 7 compiler through the build and type-check scripts. Jest and ESLint use the TypeScript 5.8 API. Edit source in `src/` and leave generated output uncommitted.
 
 ## Runtime rules
 
