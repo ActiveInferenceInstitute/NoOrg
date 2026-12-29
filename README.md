@@ -52,6 +52,8 @@ authentication. Nonempty invalid values still fail validation.
 - `POST /v1/tasks`, `GET /v1/tasks`, `GET /v1/tasks/:id`, and `POST /v1/tasks/:id/cancel` expose the authenticated task API.
 - The generated [OpenAPI contract](docs/api/openapi.json) is checked against the implemented routes.
 - `Coordinator.submitTask()` queues a typed task for a registered executable agent.
+- A failed task can carry billed provider usage after a refusal or invalid response. See [provider accounting](docs/design/architecture.md#provider-accounting).
+- [Local analysis](docs/design/architecture.md#local-analysis) counts short and Unicode words and summarises finite numbers across the supplied records.
 - Optional agent modules are explicitly configured with `NOORG_AGENT_MODULES`; organizational Markdown is available only through the opt-in `UnitCorpus` adapter and its reviewed manifest.
 - External agent modules require `NOORG_AGENT_MODULE_TRUSTED_SHA256` provenance allowlisting.
 

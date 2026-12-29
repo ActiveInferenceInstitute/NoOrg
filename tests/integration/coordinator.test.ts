@@ -92,7 +92,7 @@ describe('Coordinator', () => {
     });
     await waitFor(() => coordinator.getTask(task.id)?.status === 'completed');
     const completed = coordinator.getTask(task.id);
-    expect(completed?.result?.data).toEqual(expect.objectContaining({ wordCount: 2 }));
+    expect(completed?.result?.data).toEqual(expect.objectContaining({ wordCount: 3 }));
     expect(coordinator.getMetrics().renderPrometheus()).toContain('noorg_tasks_completed 1');
     await Promise.all([coordinator.shutdown(), coordinator.shutdown()]);
     expect(coordinator.getStatus()).toBe('stopped');

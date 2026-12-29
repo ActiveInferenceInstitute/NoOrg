@@ -23,7 +23,9 @@ const five: UsageMetadata = { promptTokens: 3, completionTokens: 2, totalTokens:
 const two: UsageMetadata = { promptTokens: 1, completionTokens: 1, totalTokens: 2, costUsd: 2 };
 const seven: UsageMetadata = { promptTokens: 4, completionTokens: 3, totalTokens: 7, costUsd: 7 };
 
-function offlineMeter(receipts: readonly UsageMetadata[]) {
+type Receipt = UsageMetadata & { outcome?: 'refused' | 'invalid' };
+
+function offlineMeter(receipts: readonly Receipt[]) {
   const effects = { calls: 0 };
   const provider = new GovernedProvider(
     new OpenAIProvider({
@@ -42,7 +44,8 @@ function offlineMeter(receipts: readonly UsageMetadata[]) {
           return {
             id: `offline-${effects.calls}`,
             model: 'offline-test',
-            parsed: { ok: true },
+            parsed: receipt.outcome === 'invalid' ? { ok: 'invalid' } : { ok: true },
+            refusal: receipt.outcome === 'refused' ? 'policy' : null,
             usage: {
               prompt_tokens: receipt.promptTokens,
               completion_tokens: receipt.completionTokens,
@@ -128,6 +131,54 @@ const request = {
 };
 
 describe('Provider-instance usage deltas', () => {
+  it.each([
+    ['refused', 'PROVIDER_REFUSED'],
+    ['invalid', 'PROVIDER_INVALID_OUTPUT'],
+  ] as const)('persists a billed %s response once on the failed task', async (outcome, code) => {
+    const meter = offlineMeter([{ ...five, outcome }]);
+    const agent = new ChargedAgent('complete');
+    const state = new MemoryStateStore();
+    const { coordinator } = usageRuntime(state, meter.provider, agent);
+    try {
+      await coordinator.start();
+      const task = await coordinator.submitTask(request);
+      await waitFor(() => coordinator.getTask(task.id)?.status === 'failed');
+      const repository = new TaskRepository(state, new SystemClock());
+      await repository.load();
+      expect(repository.get(task.id)).toMatchObject({
+        status: 'failed',
+        error: { code, retryable: false },
+        usage: five,
+      });
+      expect(repository.get(task.id)?.result).toBeUndefined();
+      expect(meter.effects.calls).toBe(1);
+      expect(meter.provider.getTaskUsage(task.id)).toEqual(five);
+      expect(meter.provider.getUsage()).toEqual(five);
+    } finally {
+      agent.release();
+      await coordinator.shutdown();
+    }
+  });
+
+  it('keeps simultaneous successful and refused receipts with their own tasks', async () => {
+    const { provider } = offlineMeter([two, { ...five, outcome: 'refused' }]);
+    const first = '00000000-0000-4000-8000-000000000001';
+    const second = '00000000-0000-4000-8000-000000000002';
+    try {
+      const results = await Promise.allSettled(
+        [first, second].map(taskId =>
+          provider.complete({ operation: 'charge', input: null, taskId }, output)
+        )
+      );
+      expect(results.map(result => result.status)).toEqual(['fulfilled', 'rejected']);
+      expect(provider.getTaskUsage(first)).toEqual(two);
+      expect(provider.getTaskUsage(second)).toEqual(five);
+      expect(provider.getUsage()).toEqual(seven);
+    } finally {
+      await provider.close();
+    }
+  });
+
   it('adds 5 then 2 as 7, not cumulative 5 plus cumulative 7, across retries', async () => {
     const meter = offlineMeter([five, two]);
     const agent = new ChargedAgent('retry');

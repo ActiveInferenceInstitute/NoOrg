@@ -3,6 +3,7 @@ import type { Clock } from '../domain/clock';
 import type { CompletionRequest, CompletionResponse, UsageMetadata } from '../domain/types';
 import type { ZodType } from 'zod';
 import type { LLMProvider } from './provider';
+import { TaskUsage } from './task-usage';
 
 export interface ProviderGovernanceOptions {
   readonly budgetUsd?: number;
@@ -13,13 +14,6 @@ export interface ProviderGovernanceOptions {
   readonly estimateRequestCost?: (request: CompletionRequest<unknown>) => number;
 }
 
-const zeroUsage: UsageMetadata = {
-  promptTokens: 0,
-  completionTokens: 0,
-  totalTokens: 0,
-  costUsd: 0,
-};
-
 export class GovernedProvider implements LLMProvider {
   public readonly kind;
   private readonly clock: Clock;
@@ -29,7 +23,7 @@ export class GovernedProvider implements LLMProvider {
   private readonly circuitCooldownMs: number;
   private readonly estimateRequestCost: (request: CompletionRequest<unknown>) => number;
   private readonly requestTimes: number[] = [];
-  private readonly taskUsage = new Map<string, UsageMetadata>();
+  private readonly fallbackUsage = new TaskUsage();
   private consecutiveFailures = 0;
   private circuitOpenedAt: number | undefined;
   private halfOpen = false;
@@ -65,7 +59,7 @@ export class GovernedProvider implements LLMProvider {
   }
 
   public getTaskUsage(taskId: string): UsageMetadata {
-    return { ...(this.taskUsage.get(taskId) ?? zeroUsage) };
+    return this.inner.getTaskUsage?.(taskId) ?? this.fallbackUsage.get(taskId);
   }
 
   public async complete<T>(
@@ -79,7 +73,9 @@ export class GovernedProvider implements LLMProvider {
     if (this.maxRequestsPerMinute > 0) this.requestTimes.push(this.clock.now().getTime());
     try {
       const response = await this.inner.complete(request, schema, signal);
-      if (request.taskId !== undefined) this.addTaskUsage(request.taskId, response.usage);
+      // Providers that meter at receipt time already include this successful call.
+      if (request.taskId !== undefined && this.inner.getTaskUsage === undefined)
+        this.fallbackUsage.add(request.taskId, response.usage);
       if (this.budgetUsd !== undefined && this.inner.getUsage().costUsd > this.budgetUsd)
         throw new NoOrgError('PROVIDER_BUDGET_EXCEEDED', 'Provider budget was exceeded', false);
       this.consecutiveFailures = 0;
@@ -141,16 +137,6 @@ export class GovernedProvider implements LLMProvider {
     }
     this.reservedBudgetUsd += estimate;
     return estimate;
-  }
-
-  private addTaskUsage(taskId: string, usage: UsageMetadata): void {
-    const previous = this.taskUsage.get(taskId) ?? zeroUsage;
-    this.taskUsage.set(taskId, {
-      promptTokens: previous.promptTokens + usage.promptTokens,
-      completionTokens: previous.completionTokens + usage.completionTokens,
-      totalTokens: previous.totalTokens + usage.totalTokens,
-      costUsd: previous.costUsd + usage.costUsd,
-    });
   }
 
   private countsAsProviderFailure(error: unknown): boolean {
