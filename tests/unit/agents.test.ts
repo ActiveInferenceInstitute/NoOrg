@@ -9,6 +9,7 @@ import {
   createBuiltInAgents,
   type AgentContext,
 } from '../../src/agents';
+import { dataAnalysis, textAnalysis } from '../../src/agents/builtin-helpers';
 import { AgentRegistry } from '../../src/agents/registry';
 import { loadConfiguredAgents } from '../../src/agents/loader';
 import type { AgentResult, AgentTask } from '../../src/domain/types';
@@ -40,6 +41,42 @@ function task(input: unknown): AgentTask {
 }
 
 describe('built-in agents', () => {
+  it('counts short and Unicode words consistently in local analysis', async () => {
+    const agent = new AnalysisAgent();
+    await agent.initialize(context());
+    try {
+      const result = await agent.execute(
+        task('A μ is in 東京. To café, CAFE\u0301 and μ!'),
+        new AbortController().signal
+      );
+      expect(result.data).toMatchObject({
+        wordCount: 10,
+        sentenceCount: 2,
+        findings: ['Input contains 10 words across 2 sentences.'],
+        keyTerms: expect.arrayContaining(['café', 'μ']),
+      });
+    } finally {
+      await agent.shutdown();
+    }
+    expect(textAnalysis("‘It's’ a well-known café — 42...")).toMatchObject({
+      wordCount: 5,
+      keyTerms: expect.arrayContaining(["it's", 'a', 'well-known', 'café', '42']),
+    });
+    expect(textAnalysis('?! — …')).toMatchObject({ wordCount: 0, keyTerms: [] });
+  });
+
+  it('summarises large and sparse numeric columns without spreading arguments', () => {
+    const rows = Array.from({ length: 200_001 }, (_, index) => ({ value: index - 100_000 }));
+    const result = dataAnalysis({
+      records: [...rows, { value: null, other: -3 }, { value: '99', other: 5 }],
+    });
+    expect(result.rows).toBe(200_003);
+    expect(result.numericColumns).toEqual({
+      value: { count: 200_001, minimum: -100_000, maximum: 100_000, mean: 0 },
+      other: { count: 2, minimum: -3, maximum: 5, mean: 1 },
+    });
+  });
+
   it('executes every built-in agent through its typed contract', async () => {
     for (const agent of createBuiltInAgents()) {
       await agent.initialize(context());

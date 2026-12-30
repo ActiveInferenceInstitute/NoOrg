@@ -6,12 +6,18 @@ export function descriptor(id: string, name: string, capabilities: string[]): Ag
 }
 
 export function words(text: string): string[] {
-  return text.toLowerCase().match(/[a-z][a-z0-9'-]{2,}/g) ?? [];
+  // Keep internal apostrophes and hyphens, but exclude surrounding punctuation.
+  const token = /[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:['’-][\p{L}\p{N}][\p{L}\p{M}\p{N}]*)*/gu;
+  return text.toLowerCase().normalize('NFC').match(token) ?? [];
 }
 
 export function keyTerms(text: string): string[] {
+  return rankTerms(words(text));
+}
+
+function rankTerms(tokens: string[]): string[] {
   const counts = new Map<string, number>();
-  for (const word of words(text)) counts.set(word, (counts.get(word) ?? 0) + 1);
+  for (const word of tokens) counts.set(word, (counts.get(word) ?? 0) + 1);
   return [...counts.entries()]
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     .slice(0, 5)
@@ -19,15 +25,16 @@ export function keyTerms(text: string): string[] {
 }
 
 export function textAnalysis(text: string) {
+  const tokens = words(text);
   const sentenceCount = text
     .split(/[.!?]+/)
     .map(part => part.trim())
     .filter(Boolean).length;
   return {
-    wordCount: words(text).length,
+    wordCount: tokens.length,
     sentenceCount,
-    keyTerms: keyTerms(text),
-    findings: [`Input contains ${words(text).length} words across ${sentenceCount} sentences.`],
+    keyTerms: rankTerms(tokens),
+    findings: [`Input contains ${tokens.length} words across ${sentenceCount} sentences.`],
   };
 }
 
@@ -58,27 +65,31 @@ export function recordsFromInput(input: unknown): Array<Record<string, unknown>>
 
 export function dataAnalysis(input: unknown) {
   const records = recordsFromInput(input);
-  const numeric = new Map<string, number[]>();
+  const numeric = new Map<
+    string,
+    { count: number; minimum: number; maximum: number; sum: number }
+  >();
   for (const row of records) {
     for (const [key, value] of Object.entries(row)) {
       if (typeof value !== 'number' || !Number.isFinite(value)) continue;
-      const values = numeric.get(key) ?? [];
-      values.push(value);
-      numeric.set(key, values);
+      const column = numeric.get(key);
+      if (column === undefined) {
+        numeric.set(key, { count: 1, minimum: value, maximum: value, sum: value });
+      } else {
+        column.count += 1;
+        column.minimum = Math.min(column.minimum, value);
+        column.maximum = Math.max(column.maximum, value);
+        column.sum += value;
+      }
     }
   }
-  const numericColumns: Record<
-    string,
-    { count: number; minimum: number; maximum: number; mean: number }
-  > = {};
-  for (const [key, values] of numeric) {
-    numericColumns[key] = {
-      count: values.length,
-      minimum: Math.min(...values),
-      maximum: Math.max(...values),
-      mean: values.reduce((sum, value) => sum + value, 0) / values.length,
-    };
-  }
+  const numericColumns = Object.fromEntries(
+    Array.from(
+      numeric,
+      ([key, { count, minimum, maximum, sum }]) =>
+        [key, { count, minimum, maximum, mean: sum / count }] as const
+    )
+  );
   return {
     rows: records.length,
     numericColumns,

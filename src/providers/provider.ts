@@ -11,12 +11,13 @@ import type {
 } from '../domain/types';
 import { completionRequestSchema } from '../domain/types';
 import type { Logger } from '../logging/logger';
+import { TaskUsage } from './task-usage';
 
 export interface LLMProvider {
   readonly kind: ProviderKind;
   isOpen(): boolean;
   getUsage(): UsageMetadata;
-  /** Cumulative usage for this provider instance, not a persistence delta. */
+  /** Cumulative usage for this provider instance, including billed failures. */
   getTaskUsage?(taskId: string): UsageMetadata;
   complete<T>(
     request: CompletionRequest<T>,
@@ -161,6 +162,7 @@ export class OpenAIProvider implements LLMProvider {
   private readonly logger: Logger | undefined;
   private readonly transport: OpenAITransport;
   private closed = false;
+  private readonly taskUsage = new TaskUsage();
   private usageTotals: UsageMetadata = {
     promptTokens: 0,
     completionTokens: 0,
@@ -174,6 +176,10 @@ export class OpenAIProvider implements LLMProvider {
 
   public getUsage(): UsageMetadata {
     return { ...this.usageTotals };
+  }
+
+  public getTaskUsage(taskId: string): UsageMetadata {
+    return this.taskUsage.get(taskId);
   }
 
   public constructor(private readonly options: OpenAIProviderOptions) {
@@ -266,6 +272,7 @@ export class OpenAIProvider implements LLMProvider {
         totalTokens: this.usageTotals.totalTokens + metadata.totalTokens,
         costUsd: this.usageTotals.costUsd + metadata.costUsd,
       };
+      if (request.taskId !== undefined) this.taskUsage.add(request.taskId, metadata);
       if (response.refusal)
         throw new NoOrgError('PROVIDER_REFUSED', 'OpenAI refused the structured request', false);
       const parsed = schema.safeParse(response.parsed);

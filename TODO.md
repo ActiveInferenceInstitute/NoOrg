@@ -71,9 +71,9 @@ Implemented during the third documentation pass; the repository's documentation 
 - `docs/manuscript/output/` evidence refresh; the `manuscript-source` job produces the artifact and it is never committed. `./run.sh manuscript` reproduces it locally with the Pandoc, Pandoc-crossref, XeLaTeX, `pdftotext`, and headless-browser toolchain.
 - The P3 items below remain open by design.
 
-## Completed/Closed — 2026-11-24 estate pin alignment
+## Completed/Closed — 2026-12-06 GNN pin alignment
 
-- [x] `.github/gnn-pin.json` moved from `v5.0.3` (`8f293d9ba810e6eda5c09842d9c7ed9ffa5f92c1`) to the estate standard `v5.1.0` (`75c834bd8519dc7b5adc4d24f16bf393cfd1ecdf`), recorded 2026-11-24. `scripts/gnn-conformance.py` installs that exact revision and asserts `gnn.__version__` equals the tag; the entry points it imports (`gnn.parsers.basic.parse_gnn_formal`, `gnn.parsers.basic.validate_gnn_syntax`, `gnn.type_checker.GNNTypeChecker`) exist at the new revision. `.github/GNN.md`, the pin comment in `.github/workflows/ci.yml` and `docs/development/gate.md` carry the new values.
+- [x] Recorded `v6.0.0` (`fe5f9cc0d717e71e3855e0029843da4cc98ef3d4`) in [the GNN pin](.github/gnn-pin.json) on 2026-12-06. The `gnn` arm reads that file for the revision to install. See the [GNN guide](.github/GNN.md) and [validation gate](docs/development/gate.md) for the checks.
 
 Note: the estate's `inferactively-pymdp` 1.0.5 pin does not apply to this repository. The runtime is TypeScript — `package.json` depends only on `openai` and `zod` — and no tracked file references `pymdp` or `inferactively`. Do not add a Python pin here without a Python consumer.
 
