@@ -39,7 +39,7 @@ cp .env.example .env
 docker compose up --build
 ```
 
-Compose binds `${NOORG_PORT:-3000}`, loads `.env`, sets `NODE_ENV=production`, forces `NOORG_HOST=0.0.0.0`, points `NOORG_STATE_PATH` at the named `noorg-data` volume, and health-checks `GET /ready` every 10 seconds. The container job in CI builds the same image and waits on the readiness probe before declaring success. The service refuses to start without `NOORG_HTTP_AUTH_TOKEN`.
+Compose binds `${NOORG_PORT:-3000}`, loads `.env`, sets `NODE_ENV=production`, forces `NOORG_HOST=0.0.0.0`, points `NOORG_STATE_PATH` at the named `noorg-data` volume, and health-checks `GET /ready` every 10 seconds. The `container` job in the heavy CI workflow (`.github/workflows/heavy.yml`) builds the same image and waits on the readiness probe before declaring success. The service refuses to start without `NOORG_HTTP_AUTH_TOKEN`.
 
 ## HTTP hardening
 
