@@ -7,8 +7,8 @@ GitHub-specific repository resources.
 `.github/workflows/ci.yml` runs on every push to `main` and on pull requests.
 Every job runs the arms of the single gate entry point `./run.sh`; the arms are
 defined once in `scripts/gate.ts` and documented in
-[`docs/development/gate.md`](../docs/development/gate.md). The two toolchain-isolated jobs (`container`,
-`gnn-conformance`) invoke the same scripts their arms wrap and install no Node
+[`docs/development/gate.md`](../docs/development/gate.md). The toolchain-isolated
+`gnn-conformance` job invokes the same script its arm wraps and installs no Node
 dependencies.
 
 | Job key | Display name | Arms | Node |
@@ -16,10 +16,22 @@ dependencies.
 | `quality` | quality (node 24) | `lint types format docs policy build` | 24 |
 | `test` | test (node 22) / test (node 24) | `test:offline` on 22, `test:full` on 24 | 22, 24 |
 | `security` | security | `security` (`npm audit --audit-level=high`) | 24 |
-| `container` | container | `container`; runs `scripts/container-check.sh`, no Node install | — |
-| `manuscript-source` | manuscript source | `manuscript`; installs pinned Pandoc, Pandoc-crossref, XeLaTeX, and a headless browser | 24 |
 | `gnn-conformance` | gnn conformance (pinned) | `gnn`; runs `scripts/gnn-conformance.py`, no Node install | — |
 | `live-provider` | live provider | `live`; only on `workflow_dispatch`, with the `OPENAI_API_KEY` secret | 24 |
+
+## Heavy validation
+
+`.github/workflows/heavy.yml` keeps TeX, Chromium, and the 120-minute lanes off
+ordinary pull requests. It runs the heavy arms, once each, on pushes to `main`
+and pull requests whose changed paths match the workflow's `paths:` filters
+(container files and scripts, manuscript sources under `docs/manuscript/**`,
+`units/**`, package manifests and lockfile, and the workflow file), plus a
+nightly schedule and `workflow_dispatch`:
+
+| Job key | Display name | Arms | Node |
+| --- | --- | --- | --- |
+| `container` | container | `container`; runs `scripts/container-check.sh`, no Node install | — |
+| `manuscript-source` | manuscript source | `manuscript`; installs pinned Pandoc, Pandoc-crossref, XeLaTeX, and a headless browser | 24 |
 
 Each job installs dependencies once and runs only its own arms, so no arm runs
 twice in one pipeline. The built `dist/` is uploaded from the quality job, and

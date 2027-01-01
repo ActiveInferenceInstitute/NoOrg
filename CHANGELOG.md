@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Moved the `container` and `manuscript-source` CI jobs into `.github/workflows/heavy.yml`, where they run only on matching path changes, a nightly schedule, or manual dispatch; the always-on `.github/workflows/ci.yml` keeps `quality`, `test`, `security`, `gnn-conformance`, and the manual `live-provider` job.
 - Retained task charges for refused and schema-invalid OpenAI responses, including overlapping requests.
 - Counted short and Unicode words in local analysis and removed the argument-count limit from numeric column statistics.
 

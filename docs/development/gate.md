@@ -87,8 +87,12 @@ need the npm registry and GitHub respectively.
 
 ## Local evidence
 
-Hosted GitHub Actions runs the CI jobs below on push and pull request. A local
-run of the same arms provides evidence before you push:
+Hosted GitHub Actions runs the always-on jobs in `.github/workflows/ci.yml` on
+every push to `main` and pull request. The heavy `container` and
+`manuscript-source` jobs live in `.github/workflows/heavy.yml` and run only when
+a matching path changes on push or pull request, on the nightly schedule, or by
+`workflow_dispatch`. A local run of the same arms provides evidence before you
+push:
 
 ```bash
 ./run.sh all security gnn
@@ -100,23 +104,35 @@ arms ran in the pull request description.
 
 ## CI parity
 
-`.github/workflows/ci.yml` runs the same arms, once each:
+`.github/workflows/ci.yml` runs the always-on arms on every push to `main` and
+pull request, once each:
 
 | Job | Key and display name | Arms |
 | --- | --- | --- |
 | Quality | `quality` — quality (node 24) | `lint types format docs policy build` |
 | Tests | `test` — test (node 22) / test (node 24) | `test:offline` on Node 22, `test:full` on Node 24 |
 | Security | `security` — security | `security` |
-| Container | `container` — container | `container` |
-| Manuscript | `manuscript-source` — manuscript source | `manuscript` |
 | GNN conformance | `gnn-conformance` — gnn conformance (pinned) | `gnn` |
 | Live provider | `live-provider` — live provider | `live`, only on `workflow_dispatch` |
+
+`.github/workflows/heavy.yml` runs the heavy arms, once each, on pushes to `main`
+and pull requests that touch container files or scripts, manuscript sources
+(`docs/manuscript/**`, `scripts/manuscript*.ts`, `units/**`), package manifests
+and lockfile, or the workflow file, plus the nightly schedule and
+`workflow_dispatch`:
+
+| Job | Key and display name | Arms |
+| --- | --- | --- |
+| Container | `container` — container | `container`; runs `scripts/container-check.sh`, no Node install |
+| Manuscript | `manuscript-source` — manuscript source | `manuscript`; installs pinned Pandoc, Pandoc-crossref, XeLaTeX, and a headless browser |
 
 Each job installs dependencies once and runs only the arms it owns, so no arm
 runs twice in one pipeline. Coverage is measured once, in the Node 24 test job.
 The `container` and `gnn-conformance` jobs install no Node toolchain: they invoke
 the exact scripts their arms wrap (`scripts/container-check.sh` and
-`scripts/gnn-conformance.py`), so each command still exists once.
+`scripts/gnn-conformance.py`), so each command still exists once. The `quality`
+job uploads `dist/`; the `manuscript-source` job uploads
+`docs/manuscript/output/`.
 
 ## Measured arm times
 

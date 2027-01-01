@@ -1,6 +1,8 @@
-# These jobs run on push and pull request and call the ./run.sh arms directly
-# (see docs/development/gate.md, "Local evidence"). A local
-# `./run.sh all security gnn` provides evidence before pushing.
+# These always-on jobs run on push and pull request and call the ./run.sh arms
+# directly (see docs/development/gate.md, "Local evidence"). A local
+# `./run.sh all security gnn` provides evidence before pushing. The heavy
+# container and manuscript-source lanes live in heavy.yml, where they run only
+# on matching path changes, a nightly schedule, or workflow_dispatch.
 name: NoOrg validation
 
 on:
@@ -17,9 +19,11 @@ permissions:
   contents: read
 
 # Node jobs run `./run.sh` arms; the arms are defined once in scripts/gate.ts and
-# call the npm scripts in package.json. The container and gnn-conformance jobs run
-# the same scripts their arms wrap, without installing Node dependencies. No job
-# repeats an arm another job already ran, and each job installs dependencies once.
+# call the npm scripts in package.json. The gnn-conformance job runs the same
+# script its arm wraps, without installing Node dependencies. No job repeats an
+# arm another job already ran, and each job installs dependencies once. The
+# container and manuscript-source jobs were moved to heavy.yml so their TeX,
+# Chromium, and 120-minute lanes do not run on every pull request.
 
 jobs:
   quality:
@@ -73,50 +77,6 @@ jobs:
           cache: npm
       - run: npm run install:locked
       - run: ./run.sh security
-
-  container:
-    name: container
-    timeout-minutes: 120
-    needs: [quality, test]
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # Same script as the container arm; this job installs no Node toolchain.
-      - run: bash scripts/container-check.sh
-
-  manuscript-source:
-    name: manuscript source
-    timeout-minutes: 120
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm run install:locked
-      - run: npx puppeteer browsers install chrome-headless-shell
-      - name: Install pinned manuscript tools
-        run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/pandoc" "$HOME/.local/bin"
-          curl --fail --location --retry 3 \
-            https://github.com/jgm/pandoc/releases/download/3.9/pandoc-3.9-linux-amd64.tar.gz \
-            | tar -xz --strip-components=1 -C "$RUNNER_TEMP/pandoc"
-          curl --fail --location --retry 3 \
-            https://github.com/lierdakil/pandoc-crossref/releases/download/v0.3.24/pandoc-crossref-Linux-X64.tar.xz \
-            | tar -xJ -C "$HOME/.local/bin"
-          install "$RUNNER_TEMP/pandoc/bin/pandoc" "$HOME/.local/bin/pandoc"
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          pandoc --version
-          pandoc-crossref --version
-      - run: sudo apt-get update
-      - run: sudo apt-get install --yes poppler-utils texlive-xetex
-      - run: ./run.sh manuscript
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: noorg-manuscript-source-evidence
-          path: docs/manuscript/output/
 
   live-provider:
     name: live provider
