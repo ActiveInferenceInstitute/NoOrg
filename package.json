@@ -48,7 +48,7 @@
     "example": "tsx examples/basic-workflow.ts"
   },
   "dependencies": {
-    "openai": "^7.77.0",
+    "openai": "^7.82.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -56,7 +56,7 @@
     "@mermaid-js/mermaid-cli": "^12.2.0",
     "@types/jest": "^30.0.0",
     "@types/node": "^26.6.12",
-    "@typescript-eslint/eslint-plugin": "^8.76.0",
+    "@typescript-eslint/eslint-plugin": "^8.77.0",
     "@typescript-eslint/parser": "^8.74.0",
     "eslint": "^10.17.0",
     "jest": "^30.5.2",
