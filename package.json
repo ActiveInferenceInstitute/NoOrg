@@ -68,38 +68,38 @@
   },
   "overrides": {
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "11.0.25"
+      "minimatch": "11.0.33"
     },
     "@jest/reporters": {
       "glob": {
-        ".": "14.0.6",
-        "minimatch": "11.0.25"
+        ".": "15.0.14",
+        "minimatch": "11.0.33"
       }
     },
     "jest-config": {
       "glob": {
-        ".": "14.0.6",
-        "minimatch": "11.0.25"
+        ".": "15.0.14",
+        "minimatch": "11.0.33"
       }
     },
     "jest-runtime": {
       "glob": {
-        ".": "14.0.6",
-        "minimatch": "11.0.25"
+        ".": "15.0.14",
+        "minimatch": "11.0.33"
       }
     },
     "test-exclude": {
       "glob": {
-        ".": "14.0.6",
-        "minimatch": "11.0.25"
+        ".": "15.0.14",
+        "minimatch": "11.0.33"
       },
-      "minimatch": "11.0.25"
+      "minimatch": "11.0.33"
     },
     "@eslint/config-array": {
-      "minimatch": "11.0.25"
+      "minimatch": "11.0.33"
     },
     "eslint": {
-      "minimatch": "11.0.25"
+      "minimatch": "11.0.33"
     },
     "cross-spawn": "7.1.2",
     "dompurify": "3.5.1",
